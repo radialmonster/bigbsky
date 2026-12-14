@@ -47,7 +47,8 @@ export default function InfoPage() {
             and does not store adult-content preferences, birthday, age, ID, or verification data on a BigBsky server.
             Bluesky and AT Protocol services receive the API requests needed to load Bluesky-hosted posts, profiles,
             feeds, media, bookmarks, and account actions. BigBsky is hosted on Cloudflare, which may process ordinary
-            web delivery, security, and aggregate/anonymized analytics data for hosting. GitHub receives anything you
+            web delivery, security, and aggregate/anonymized analytics data for hosting, including cookie-free Cloudflare
+            Web Analytics visit counts. GitHub receives anything you
             choose to submit in an issue report.
           </p>
         </article>
