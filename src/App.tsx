@@ -548,6 +548,8 @@ export function App() {
   const [subscribedFeeds, setSubscribedFeeds] = useState<FeedSource[]>([]);
   const [feedOrder, setFeedOrder] = useState<string[]>(() => readFeedOrder());
   const [followBusyUri, setFollowBusyUri] = useState<string | null>(null);
+  const subscribeDialog = useRef<HTMLDialogElement>(null);
+  const pendingSubscription = useRef<{ uri: string; did: string } | undefined>(undefined);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const toastIdRef = useRef(0);
   const [virtualRenderedRows, setVirtualRenderedRows] = useState(0);
@@ -632,6 +634,13 @@ export function App() {
     // code/state params from the URL as it processes them, so we can't rely on
     // looksLikeOAuthCallback() being true afterwards to know we came from a callback.
     const hadCallback = looksLikeOAuthCallback();
+    // Back from the provider can restore a frozen page with its sign-in controls disabled.
+    function onPageShow(event: PageTransitionEvent) {
+      if (event.persisted) {
+        setAuthState((current) => current.status === "signing-in" ? { status: "signed-out", session: null } : current);
+      }
+    }
+    window.addEventListener("pageshow", onPageShow);
 
     initAuthSession().then((result) => {
       if (cancelled) {
@@ -645,10 +654,13 @@ export function App() {
       });
 
       if (result.status === "callback") {
-        // Successful sign-in via the callback → drop the user straight into
-        // posts (the signed-in Following timeline) rather than Settings.
-        window.history.replaceState(null, "", "/feed/following");
-        setRoute({ kind: "feed", uri: "following" });
+        const uri = result.subscribe || "following";
+        if (result.subscribe && result.session) {
+          pendingSubscription.current = { uri, did: result.session.did };
+          setFollowBusyUri(uri);
+        }
+        window.history.replaceState(null, "", "/feed/" + encodeURIComponent(uri));
+        setRoute({ kind: "feed", uri });
       } else if (hadCallback && !result.session) {
         // The callback came back but produced no session — a transient token
         // exchange failure, or the pre-redirect OAuth state was missing (sign-in
@@ -679,6 +691,7 @@ export function App() {
     });
 
     return () => {
+      window.removeEventListener("pageshow", onPageShow);
       cancelled = true;
     };
   }, []);
@@ -954,11 +967,14 @@ export function App() {
       return;
     }
     let cancelled = false;
-    getSubscribedFeeds()
+    const pending = pendingSubscription.current;
+    pendingSubscription.current = undefined;
+    getSubscribedFeeds(pending)
       .then((feeds) => {
         if (cancelled) {
           return;
         }
+        if (pending) pushToast("Subscribed. This feed is in My Feeds.");
         setSubscribedFeeds(
           feeds.map((feed: SubscribedFeed) => ({
             id: feed.uri,
@@ -974,12 +990,17 @@ export function App() {
       .catch(() => {
         if (!cancelled) {
           setSubscribedFeeds([]);
+          if (pending) pushToast("You’re signed in, but we couldn’t confirm the subscription. Try Subscribe again.", "error");
         }
+      })
+      .finally(() => {
+        if (pending && !cancelled) setFollowBusyUri(null);
       });
     return () => {
       cancelled = true;
+      if (pending) setFollowBusyUri(null);
     };
-  }, [signedInDid]);
+  }, [signedInDid, pushToast]);
 
   useEffect(() => {
     if (!signedInDid) {
@@ -1073,7 +1094,7 @@ export function App() {
         await unfollowFeed(feedUri);
         setSubscribedFeeds((prev) => prev.filter((source) => source.uri !== feedUri));
       } else {
-        await followFeed(feedUri);
+        await followFeed(feedUri, signedInDid);
         setSubscribedFeeds((prev) =>
           prev.some((source) => source.uri === feedUri)
             ? prev
@@ -1870,7 +1891,7 @@ export function App() {
     setAuthState({ status: "signed-out", session: null });
   }
 
-  async function handleSignIn(handle: string) {
+  async function handleSignIn(handle: string, subscribe?: string, create = false) {
     const trimmed = handle.trim().replace(/^@+/, "");
     if (!trimmed) {
       setAuthState({ status: "error", session: null, message: "Enter a Bluesky handle, DID, or PDS URL." });
@@ -1888,7 +1909,7 @@ export function App() {
 
     setAuthState((current) => ({ ...current, status: "signing-in", message: `Starting Bluesky OAuth for ${trimmed}.` }));
     try {
-      await startSignIn(trimmed);
+      await startSignIn(trimmed, subscribe, create);
     } catch (error) {
       setAuthState({
         status: "error",
@@ -2284,13 +2305,9 @@ export function App() {
         : isProfileRoute
           ? displayName(profile ?? undefined)
           : feedMetadata?.displayName || activeSource.label;
-  // Show a Follow button beside the feed title when a signed-in user is viewing
-  // a custom feed generator they have not yet subscribed to. Lists and the
-  // Following timeline are not followable feeds, and signed-out viewers cannot
-  // subscribe, so the button is hidden in those cases.
   const canFollowActiveFeed =
     route.kind === "feed" &&
-    !!signedInDid &&
+    !authCheckPending &&
     isFeedGeneratorUri(activeSource.uri) &&
     !followedFeedUris.has(activeSource.uri);
   const activeScrollKey =
@@ -2868,12 +2885,15 @@ export function App() {
             <button
               type="button"
               className="discover-feed-follow workspace-header-follow"
-              onClick={() => toggleFollowFeed(activeSource.uri, feedMetadata?.displayName || activeSource.label)}
-              disabled={followBusyUri === activeSource.uri}
-              aria-label={`Follow ${feedMetadata?.displayName || activeSource.label}`}
+              onClick={() => signedInDid
+                ? toggleFollowFeed(activeSource.uri, feedMetadata?.displayName || activeSource.label)
+                : subscribeDialog.current?.showModal()}
+              disabled={!!followBusyUri || authState.status === "signing-in"}
+              aria-haspopup={signedInDid ? undefined : "dialog"}
+              aria-label={`Subscribe to ${workspaceTitle}`}
             >
               {followBusyUri === activeSource.uri ? <Loader2 className="spin" size={14} /> : <Plus size={14} />}
-              Follow
+              Subscribe
             </button>
           )}
           <button
@@ -2886,6 +2906,26 @@ export function App() {
             <Menu size={20} />
           </button>
         </header>
+
+        {canFollowActiveFeed && !signedInDid && (
+          <dialog key={activeSource.uri} ref={subscribeDialog} className="subscribe-dialog" aria-labelledby="subscribe-title">
+            <h2 id="subscribe-title">Subscribe to {workspaceTitle}</h2>
+            <p>Sign in or create a Bluesky account. We’ll add this feed to My Feeds and bring you back here.</p>
+            <div className="reauth-banner-actions">
+              <button type="button" className="reauth-primary" disabled={authState.status === "signing-in"}
+                onClick={() => handleSignIn("https://bsky.social", activeSource.uri)}>Sign in with Bluesky</button>
+              <button type="button" disabled={authState.status === "signing-in"}
+                onClick={() => handleSignIn("https://bsky.social", activeSource.uri, true)}>Create account</button>
+            </div>
+            <details>
+              <summary>Use a handle or another provider</summary>
+              <SignInForm status={authState.status} onSignIn={(handle) => handleSignIn(handle, activeSource.uri)} hideCreate />
+            </details>
+            {authState.status === "error" && <p role="alert">{authState.message}</p>}
+            {authState.status === "signing-in" && <p role="status">Opening Bluesky…</p>}
+            <form method="dialog" className="reauth-banner-actions"><button>Cancel</button></form>
+          </dialog>
+        )}
 
         {missingScopes.length > 0 && (
           <div className="reauth-banner" role="status">

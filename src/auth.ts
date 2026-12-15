@@ -1,3 +1,4 @@
+import { signInOptions, subscriptionUri } from "./lib/feedSubscription";
 import { EDIT_MIN_ACCOUNT_AGE_MS } from "./lib/postEditing";
 import { splitTextForThread } from "./lib/threads";
 import { uploadVideoBlob } from "./lib/video";
@@ -133,6 +134,7 @@ export type AuthState = {
 };
 
 export type AuthInitResult = {
+  subscribe?: string;
   session: AuthSnapshot | null;
   status: "signed-out" | "restored" | "callback" | "error";
   message?: string;
@@ -305,6 +307,7 @@ export async function initAuthSession(): Promise<AuthInitResult> {
         return {
           session: await buildFastSnapshot(result.session, true),
           status: "callback",
+          subscribe: subscriptionUri(result.state),
           profilePromise: hydrateSessionProfile(result.session),
         };
       }
@@ -400,13 +403,11 @@ function describeSignInError(error: unknown, input: string): string {
   return `BigBsky couldn't resolve ${whom}. If the handle is correct, your network may be blocking Bluesky (bsky.social) — try another network or a VPN, then try again.`;
 }
 
-export async function startSignIn(input: string) {
+export async function startSignIn(input: string, subscribe?: string, create = false) {
   const client = await getClient();
   const normalized = input.trim().replace(/^@+/, "");
   try {
-    await client.signIn(normalized, {
-      state: crypto.randomUUID(),
-    });
+    await client.signIn(normalized, signInOptions(subscribe, create));
   } catch (error) {
     throw new Error(describeSignInError(error, normalized), { cause: error });
   }
@@ -573,15 +574,7 @@ export async function getAccountManagementUrl(): Promise<string | null> {
   }
 }
 
-// Fetch the signed-in user's saved/pinned feeds from their AT Protocol
-// preferences and resolve display metadata. Returns [] when signed out. This is
-// an authenticated read routed through the user's session; no BigBsky backend.
-export async function getSubscribedFeeds(): Promise<SubscribedFeed[]> {
-  const session = await ensureSession();
-  if (!session) {
-    return [];
-  }
-
+async function readSavedFeeds(session: OAuthSession, pending?: { uri: string; did: string }) {
   const { Agent } = await import("@atproto/api");
   const agent = new Agent(session);
   const prefsResponse = await agent.app.bsky.actor.getPreferences();
@@ -618,6 +611,27 @@ export async function getSubscribedFeeds(): Promise<SubscribedFeed[]> {
     }
   }
 
+  if (pending) {
+    if (agent.accountDid !== pending.did || session !== activeSession) throw new Error("Account changed.");
+    if (!pinnedByUri.has(pending.uri)) {
+      await agent.addSavedFeeds([{ type: "feed", value: pending.uri, pinned: true }]);
+      orderedUris.push(pending.uri);
+      pinnedByUri.set(pending.uri, true);
+    }
+  }
+
+  return { agent, orderedUris, pinnedByUri };
+}
+
+// Resolve My Feeds, optionally completing a subscription from the OAuth callback.
+export async function getSubscribedFeeds(pending?: { uri: string; did: string }): Promise<SubscribedFeed[]> {
+  const session = await ensureSession();
+  if (!session) {
+    if (pending) throw new Error("Session ended.");
+    return [];
+  }
+
+  const { agent, orderedUris, pinnedByUri } = await readSavedFeeds(session, pending);
   if (orderedUris.length === 0) {
     return [];
   }
@@ -633,7 +647,11 @@ export async function getSubscribedFeeds(): Promise<SubscribedFeed[]> {
   const metaByUri = new Map<string, GeneratorMeta>();
   for (let index = 0; index < orderedUris.length; index += 50) {
     const chunk = orderedUris.slice(index, index + 50);
-    const generators = await agent.app.bsky.feed.getFeedGenerators({ feeds: chunk });
+    const generators = await agent.app.bsky.feed.getFeedGenerators({ feeds: chunk }).catch((error) => {
+      // A metadata outage must not invite another write after a successful save.
+      if (!pending) throw error;
+      return { data: { feeds: [] } };
+    });
     for (const view of generators.data?.feeds ?? []) {
       metaByUri.set(view.uri, view as GeneratorMeta);
     }
@@ -641,7 +659,8 @@ export async function getSubscribedFeeds(): Promise<SubscribedFeed[]> {
 
   return orderedUris
     .map((uri): SubscribedFeed | null => {
-      const view = metaByUri.get(uri);
+      const view: GeneratorMeta | undefined = metaByUri.get(uri)
+        ?? (pending?.uri === uri ? { uri, displayName: uri.split("/").pop() } : undefined);
       if (!view) {
         return null;
       }
@@ -720,14 +739,12 @@ export async function getMyLists(): Promise<MyLists> {
 // their AT Protocol saved feeds (pinned), via the official preference helper.
 // This is a real authenticated write routed through the user's session/PDS — no
 // BigBsky backend. Throws if signed out.
-export async function followFeed(feedUri: string): Promise<void> {
+export async function followFeed(feedUri: string, did: string): Promise<void> {
   const session = await ensureSession();
   if (!session) {
     throw new Error("Sign in to follow feeds.");
   }
-  const { Agent } = await import("@atproto/api");
-  const agent = new Agent(session);
-  await agent.addSavedFeeds([{ type: "feed", value: feedUri, pinned: true }]);
+  await readSavedFeeds(session, { uri: feedUri, did });
 }
 
 // Remove a feed generator from the signed-in user's saved feeds. The remove API

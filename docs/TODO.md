@@ -7,6 +7,8 @@ Source: Bluesky/atproto news review, 2026-12-14.
 
 ## Now
 
+- [x] Subscribe from a public feed through Bluesky sign-in or registration and return to the selected feed (#57).
+
 - [x] Show "Edited" label on edited posts (`postView.editedAt`)
 - [x] Verification checkmarks (`author.verification`)
 - [x] Play GIF-marked videos like GIFs (`presentation: "gif"`): muted, looping

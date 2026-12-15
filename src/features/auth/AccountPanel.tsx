@@ -5,7 +5,9 @@ import { Avatar } from "../common/Avatar";
 export function SignInForm({
   status,
   onSignIn,
+  hideCreate = false,
 }: {
+  hideCreate?: boolean;
   status: AuthState["status"];
   onSignIn: (handle: string) => void | Promise<void>;
 }) {
@@ -32,12 +34,12 @@ export function SignInForm({
           {isBusy ? "Working" : "Sign in"}
         </button>
       </form>
-      <p className="sign-in-create-note">
+      {!hideCreate && <p className="sign-in-create-note">
         No account yet?{" "}
         <a href="https://bsky.app/" target="_blank" rel="noreferrer">
           Create one on Bluesky
         </a>
-      </p>
+      </p>}
     </>
   );
 }
