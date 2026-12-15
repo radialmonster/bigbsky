@@ -1,4 +1,5 @@
 import { EDIT_MIN_ACCOUNT_AGE_MS } from "./lib/postEditing";
+import { splitTextForThread } from "./lib/threads";
 import type { BrowserOAuthClient, OAuthSession } from "@atproto/oauth-client-browser";
 import type { AuthorFeedFilter, FeedResponse, ListView, Profile, SearchPostsResponse, ThreadNode } from "./api";
 // Static import: api.ts is already in the main chunk (App.tsx imports it
@@ -932,14 +933,72 @@ export async function searchPostsAuthed(
   }
   const { Agent } = await import("@atproto/api");
   const agent = new Agent(session);
-  const response = await agent.app.bsky.feed.searchPosts(
-    { q: query, sort, ...(lang ? { lang } : {}), limit: 30, ...(cursor ? { cursor } : {}) },
-    signal ? { signal } : undefined,
-  );
+  const options = signal ? { signal } : undefined;
+  const page = { limit: 30, ...(cursor ? { cursor } : {}) };
+  // Sessions approved before searchPostsV2 was requested keep the old method.
+  const response = await agent.app.bsky.feed
+    .searchPostsV2(
+      { query, sort: sort === "latest" ? "recent" : "top", allTime: true, ...(lang ? { languages: [lang] } : {}), ...page },
+      options,
+    )
+    .catch((error: unknown) => {
+      if (!/scope/i.test(error instanceof Error ? error.message : String(error))) {
+        throw error;
+      }
+      return agent.app.bsky.feed.searchPosts({ q: query, sort, ...(lang ? { lang } : {}), ...page }, options);
+    });
   return {
     posts: (response.data.posts ?? []) as unknown as SearchPostsResponse["posts"],
     cursor: response.data.cursor,
   };
+}
+
+export type SavedDraft = { id: string; text: string; updatedAt: string; hasMedia: boolean };
+
+async function draftsApi() {
+  const session = await ensureSession();
+  if (!session) {
+    throw new Error("Sign in to use drafts.");
+  }
+  const { Agent } = await import("@atproto/api");
+  return asAppViewAgent(new Agent(session)).app.bsky.draft;
+}
+
+// A session approved before drafts were added cannot call them until it re-consents.
+function draftError(error: unknown): Error {
+  const detail = error instanceof Error ? error.message : String(error);
+  return /scope/i.test(detail) ? new Error("Sign in again to approve access to drafts.") : new Error(detail);
+}
+
+export async function listDrafts(): Promise<SavedDraft[]> {
+  const api = await draftsApi();
+  const response = await api.getDrafts({ limit: 50 }).catch((error: unknown) => {
+    throw draftError(error);
+  });
+  return response.data.drafts.map((view) => {
+    const posts = view.draft.posts;
+    return {
+      id: view.id,
+      text: posts.map((post) => post.text).join("\n\n"),
+      updatedAt: view.updatedAt,
+      hasMedia: posts.some((post) => !!(post.embedImages?.length || post.embedVideos?.length || post.embedGallery)),
+    };
+  });
+}
+
+export async function saveDraft(text: string): Promise<void> {
+  const api = await draftsApi();
+  const posts = splitTextForThread(text).map((part) => ({ text: part }));
+  await api.createDraft({ draft: { posts, deviceName: "BigBsky" } }).catch((error: unknown) => {
+    throw draftError(error);
+  });
+}
+
+export async function deleteDraft(id: string): Promise<void> {
+  const api = await draftsApi();
+  await api.deleteDraft({ id }).catch((error: unknown) => {
+    throw draftError(error);
+  });
 }
 
 // Compare the scope actually granted to the active session against the desired

@@ -2894,6 +2894,44 @@ button.surface-action {
   gap: 8px;
 }
 
+.drafts-panel {
+  padding: 12px 16px;
+}
+
+.drafts-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.drafts-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drafts-panel li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--app-text-muted);
+}
+
+.drafts-panel li p {
+  flex-basis: 100%;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.drafts-panel li small {
+  flex: 1;
+  color: var(--app-text-muted);
+}
+
 .profile-detail-links {
   display: flex;
   flex-wrap: wrap;

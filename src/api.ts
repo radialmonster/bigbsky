@@ -427,11 +427,13 @@ export function getProfile(actor: string, signal?: AbortSignal) {
 
 export function searchPosts(query: string, sort: "top" | "latest", lang?: string, cursor?: string, signal?: AbortSignal) {
   return getJson<SearchPostsResponse>(
-    "app.bsky.feed.searchPosts",
+    "app.bsky.feed.searchPostsV2",
     {
-      q: query,
-      sort,
-      ...(lang ? { lang } : {}),
+      query,
+      sort: sort === "latest" ? "recent" : "top",
+      // Without this only a recent window of posts is searched.
+      allTime: "true",
+      ...(lang ? { languages: lang } : {}),
       limit: "30",
       ...(cursor ? { cursor } : {}),
     },

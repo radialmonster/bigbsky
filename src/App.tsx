@@ -189,6 +189,7 @@ import {
   composerDraftStorageKey,
   languageDisplayName,
 } from "./features/composer/PostComposer";
+import { DraftsPanel } from "./features/composer/DraftsPanel";
 import { ThreadView } from "./features/thread/ThreadView";
 
 const navIcons: Record<string, typeof Home> = {
@@ -3001,12 +3002,15 @@ export function App() {
               onTogglePinned={togglePinnedProfile}
             />
             {profileTab === "new-post" && isViewingSelfProfile ? (
-              <PostComposer
-                draft={composerDraft}
-                onDraftChange={setComposerDraft}
-                onPosted={handleOwnPostPublished}
-                defaultExpanded
-              />
+              <>
+                <PostComposer
+                  draft={composerDraft}
+                  onDraftChange={setComposerDraft}
+                  onPosted={handleOwnPostPublished}
+                  defaultExpanded
+                />
+                <DraftsPanel text={composerDraft.posts[0] ?? ""} onOpen={(text) => setComposerDraft({ posts: [text] })} />
+              </>
             ) : profileTab === "feeds" ? (
               <ProfileFeedsTab
                 actor={route.actor}
