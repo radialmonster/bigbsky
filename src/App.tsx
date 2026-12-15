@@ -31,6 +31,7 @@ import {
   getExternalEmbed,
   getVideoEmbed,
   rateLimitMessage,
+  resolveHandle,
 } from "./api";
 import { orderBySavedOrder } from "./lib/feed-order";
 import { pinnedFeedsStorageKey, readPinnedFeedIds, readPinnedFeedMeta, writePinnedFeedMeta } from "./lib/feed-meta";
@@ -1089,6 +1090,23 @@ export function App() {
       setFollowBusyUri(null);
     }
   }
+
+  // Bluesky feed/list permalinks accept handles. Resolve once to the canonical
+  // AT URI used by metadata, feed preferences and pagination, keeping the URL.
+  useEffect(() => {
+    if (route.kind !== "surface" || !route.feedLink) return;
+    const { actor, collection, rkey } = route.feedLink;
+    const controller = new AbortController();
+    void resolveHandle(actor, controller.signal).then(
+      (did) => {
+        if (!controller.signal.aborted) setRoute({ kind: "feed", uri: `at://${did}/${collection}/${rkey}` });
+      },
+      () => {
+        if (!controller.signal.aborted) setRoute({ kind: "surface", name: "bluesky" });
+      },
+    );
+    return () => controller.abort();
+  }, [route]);
 
   const activeSource = useMemo<FeedSource>(() => {
     if (route.kind === "feed" && route.uri) {
@@ -3515,6 +3533,25 @@ function SurfaceView({
     cards: [{ title: "Static Route", detail: "The SPA fallback can serve this destination without server code.", status: "Ready" }],
   };
   const builtInFeeds = feedSources.filter((source) => !subscribedFeeds.some((subscribed) => subscribed.uri === source.uri));
+
+  if (name === "resolving") {
+    return <LoadingState label="Finding feed" />;
+  }
+
+  if (name === "bluesky") {
+    const { pathname, search, hash } = window.location;
+    return (
+      <div className="timeline comfortable">
+        <section className="surface-placeholder">
+          <h2>Continue on Bluesky</h2>
+          <p>BigBsky couldn’t open this page here.</p>
+          <a className="surface-action" href={`https://bsky.app${pathname}${search}${hash}`} target="_blank" rel="noreferrer">
+            Open this page on Bluesky
+          </a>
+        </section>
+      </div>
+    );
+  }
 
   if (name === "settings") {
     return (

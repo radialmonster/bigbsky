@@ -27,6 +27,8 @@ Source: Bluesky/atproto news review, 2026-12-14.
 
 ## Done
 
+- [x] Expand shortened URL labels without rewriting links. Recognize domain-swapped feed, list, search and saved paths. Offer the original Bluesky destination for unsupported pages (#54).
+
 - [x] Complete visible author threads on Home without blocking first paint (#53).
 
 - [x] Refine Comfortable, Compact and Media feeds, mobile actions and side panels. Compact splits rich posts based on available feed width (#52).

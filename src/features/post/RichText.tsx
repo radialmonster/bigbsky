@@ -2,6 +2,18 @@ import type { ReactNode } from "react";
 import type { Profile, RichTextFacet } from "../../api";
 import { segmentRichText } from "../../richtext";
 
+// Bluesky's toShortUrl writes host + a truncated path into the post text.
+// Expand URL labels only, keeping authored prose and facet byte ranges intact.
+function linkLabel(text: string, uri: string) {
+  const url = new URL(uri);
+  const path = (url.pathname === "/" ? "" : url.pathname) + url.search + url.hash;
+  const label = text.replace(/^https?:\/\//i, "");
+  const prefix = label.replace(/(?:\.\.\.|…)$/, "");
+  if (prefix !== label && prefix && (url.host + path).startsWith(prefix)) return uri;
+  if (text === url.host + path) return uri;
+  return text;
+}
+
 // Maps rich-text facet segments to interactive React nodes. The byte-range /
 // facet-selection logic lives in the pure, tested segmentRichText helper
 // (src/richtext.ts); this module only owns the render mapping (links, mentions,
@@ -34,7 +46,7 @@ export function renderRichText(
           rel="noreferrer"
           onClick={(event) => event.stopPropagation()}
         >
-          {segment.text}
+          {linkLabel(segment.text, segment.uri)}
         </a>
       );
     }

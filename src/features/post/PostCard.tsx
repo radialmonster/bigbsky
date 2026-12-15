@@ -211,6 +211,7 @@ export function MediaOnlyPostCard({
   canBlockAuthor?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const onOpenTag = useContext(TagSearchContext);
   const images = safeEmbedImages(getEmbedImages(post.embed)).slice(0, maxPostImages);
   const video = getVideoEmbed(post.embed);
   const text = post.record.text?.trim() || "";
@@ -313,7 +314,7 @@ export function MediaOnlyPostCard({
               </a>
               {text && (
                 <span className="media-only-text">
-                  {text}
+                  {renderRichText(post.record.text || "", post.record.facets, onOpenProfile, onOpenTag)}
                 </span>
               )}
             </div>

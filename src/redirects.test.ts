@@ -14,6 +14,16 @@ describe("_redirects", () => {
     }
   });
 
+  it("serves domain-swapped links directly on refresh", () => {
+    for (const path of [
+      "/saved", "/hashtag/books", "/topic/books", "/messages", "/messages/abc",
+      "/profile/a.test/feed/abc", "/profile/a.test/lists/abc", "/profile/did:plc:abc/post/123",
+      "/moderation", "/support/privacy", "/starter-pack/a.test/abc", "/video-feed",
+    ]) {
+      expect(served(path), path).toBe(true);
+    }
+  });
+
   it("never answers a missing asset with the app page", () => {
     expect(served("/assets/index-old.js")).toBe(false);
   });

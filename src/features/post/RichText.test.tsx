@@ -35,6 +35,22 @@ describe("renderRichText", () => {
     expect(link.target).toBe("_blank");
   });
 
+  it.each([
+    ["bsky.app/profile/did:...", "https://bsky.app/profile/did:plc:ma4dxq7gognvcmxdiduybkvm/post/3n4nhleqhzc2g"],
+    ["example.org/a…", "https://example.org/article?q=hello#section"],
+    ["example.org/news", "https://example.org/news"],
+  ])("expands %s without rewriting the destination", (text, uri) => {
+    render(renderRichText(text, [linkFacet(0, new TextEncoder().encode(text).length, uri)]));
+    const link = screen.getByRole("link", { name: uri }) as HTMLAnchorElement;
+    expect(link.href).toBe(uri);
+    expect(link.target).toBe("_blank");
+  });
+
+  it("keeps an author's custom label", () => {
+    render(renderRichText("Read more...", [linkFacet(0, 12, "https://example.org/article")]));
+    expect(screen.getByRole("link").textContent).toBe("Read more...");
+  });
+
   it("renders a mention facet as a button that opens the profile", () => {
     const text = "@alice.test";
     const onOpenProfile = vi.fn();

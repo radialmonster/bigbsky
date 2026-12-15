@@ -24,3 +24,22 @@
 /info / 200
 /info/* / 200
 /oauth/callback / 200
+# Domain-swapped Bluesky links. Keep the asset namespace out of SPA rewrites.
+/saved / 200
+/saved/* / 200
+/hashtag/* / 200
+/topic/* / 200
+/messages / 200
+/messages/* / 200
+/download / 200
+/moderation / 200
+/moderation/* / 200
+/support / 200
+/support/* / 200
+/invite/* / 200
+/start/* / 200
+/starter-pack/* / 200
+/starter-pack-short/* / 200
+/find-contacts / 200
+/video-feed / 200
+/sys/* / 200

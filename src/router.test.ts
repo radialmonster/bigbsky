@@ -31,6 +31,42 @@ describe("getRouteState", () => {
     });
   });
 
+  it("opens a domain-swapped post with either raw or encoded DID", () => {
+    const actor = "did:plc:ma4dxq7gognvcmxdiduybkvm";
+    for (const name of [actor, encodeURIComponent(actor)]) {
+      expect(getRouteState(`/profile/${name}/post/3n4nhleqhzc2g`)).toEqual({
+        kind: "post", actor, rkey: "3n4nhleqhzc2g",
+      });
+    }
+  });
+
+  it.each([["feed", "app.bsky.feed.generator"], ["lists", "app.bsky.graph.list"]])(
+    "routes /profile/:actor/%s/:rkey to a reader instead of the actor profile",
+    (path, collection) => {
+      expect(getRouteState(`/profile/did:plc:abc/${path}/Key`)).toEqual({
+        kind: "feed", uri: `at://did:plc:abc/${collection}/Key`,
+      });
+      expect(getRouteState(`/profile/alice.example/${path}/Key`)).toEqual({
+        kind: "surface", name: "resolving", feedLink: { actor: "alice.example", collection, rkey: "Key" },
+      });
+    },
+  );
+
+  it("maps bookmarks and searches to their equivalent reader surfaces", () => {
+    expect(getRouteState("/saved")).toEqual({ kind: "surface", name: "bookmarks" });
+    expect(getRouteState("/hashtag/caf%C3%A9")).toEqual({ kind: "search", query: "#café" });
+    expect(getRouteState("/topic/books")).toEqual({ kind: "search", query: "books" });
+    withSearch("?q=hi", () => {
+      expect(getRouteState("/profile/a.test/search")).toEqual({ kind: "search", query: "from:a.test hi" });
+    });
+  });
+
+  it("does not silently substitute the parent profile or post for unsupported subpages", () => {
+    for (const path of ["/profile/a.test/post/1/liked-by", "/profile/a.test/follows", "/messages/thread", "/starter-pack/a.test/abc"]) {
+      expect(getRouteState(path)).toEqual({ kind: "surface", name: "bluesky" });
+    }
+  });
+
   it("parses a profile route", () => {
     expect(getRouteState("/profile/bob.bsky.social")).toEqual({ kind: "profile", actor: "bob.bsky.social" });
   });
