@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Profile } from "../../api";
+import { safeHttpUrl } from "../../lib/url";
 import { AuthorName } from "../common/AuthorName";
 import { Avatar } from "../common/Avatar";
 import { useResetTimeout } from "../common/useResetTimeout";
@@ -103,6 +104,15 @@ export function ProfileDetailHeader({
   const bskyUrl = `https://bsky.app/profile/${encodeURIComponent(profile?.handle || actor)}`;
   const visibleTabs: ProfileTab[] = canPost ? ["new-post", ...profileTabs] : [...profileTabs];
 
+  // The website field and the newer link list can repeat each other.
+  const links = new Map<string, string>();
+  for (const link of [{ url: profile?.website, title: undefined }, ...(profile?.links ?? [])]) {
+    const url = safeHttpUrl(link.url);
+    if (url) {
+      links.set(url, link.title || url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""));
+    }
+  }
+
   return (
     <section className="profile-detail-header">
       <div className="profile-banner" />
@@ -111,7 +121,10 @@ export function ProfileDetailHeader({
         <div>
           <span>Public Profile</span>
           <h2><AuthorName profile={profile ?? undefined} /></h2>
-          <p>@{profile?.handle || actor}</p>
+          <p>
+            @{profile?.handle || actor}
+            {profile?.pronouns && <> · {profile.pronouns}</>}
+          </p>
         </div>
         <div className="profile-detail-actions">
           {canFollow && !blockUri && (
@@ -165,6 +178,17 @@ export function ProfileDetailHeader({
         </div>
       </div>
       {profile?.description && <p className="profile-detail-description">{profile.description}</p>}
+      {links.size > 0 && (
+        <ul className="profile-detail-links" aria-label="Profile links">
+          {[...links].map(([url, label]) => (
+            <li key={url}>
+              <a href={url} target="_blank" rel="noopener noreferrer nofollow" title={url}>
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
       <dl className="profile-detail-stats">
         <div>
           <dt>Followers</dt>

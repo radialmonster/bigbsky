@@ -2882,7 +2882,22 @@ button.surface-action {
 }
 
 /* Outranks the muted, block-level `span` rules in post and quote headers. */
-strong > span.verified-badge.verified-badge {
+.profile-detail-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0 16px 12px;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.profile-detail-links a {
+  color: #3b8bff;
+}
+
+strong > span.verified-badge.verified-badge,
+h2 > span.verified-badge.verified-badge {
   display: inline-flex;
   margin-left: 0.25em;
   vertical-align: -0.125em;

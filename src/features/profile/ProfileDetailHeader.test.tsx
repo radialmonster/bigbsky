@@ -102,3 +102,34 @@ describe("ProfileDetailHeader", () => {
     await screen.findByRole("button", { name: "Follow" });
   });
 });
+
+describe("ProfileDetailHeader pronouns and links", () => {
+  it("shows pronouns and safe, de-duplicated links", () => {
+    const noop = async () => "";
+    render(
+      <ProfileDetailHeader
+        actor="a.example"
+        isPinned={false}
+        profile={{
+          did: "did:plc:a",
+          handle: "a.example",
+          pronouns: "they/them",
+          website: "https://a.example",
+          links: [{ url: "https://a.example", title: "Home page" }, { url: "javascript:alert(1)", title: "Bad" }],
+        }}
+        selectedTab="posts"
+        onSelectTab={() => {}}
+        onTogglePinned={() => {}}
+        canFollow={false}
+        onFollow={noop}
+        onUnfollow={async () => {}}
+        onBlock={noop}
+        onUnblock={async () => {}}
+        canPost={false}
+      />,
+    );
+    expect(screen.getByText(/they\/them/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Home page" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Bad" })).toBeNull();
+  });
+});

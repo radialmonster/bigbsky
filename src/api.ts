@@ -66,6 +66,9 @@ export type Profile = {
   displayName?: string;
   avatar?: string;
   description?: string;
+  pronouns?: string;
+  website?: string;
+  links?: Array<{ uri?: string; url?: string; title?: string }>;
   followersCount?: number;
   followsCount?: number;
   postsCount?: number;
