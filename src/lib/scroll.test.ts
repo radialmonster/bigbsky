@@ -1,22 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  MOBILE_SCROLL_QUERY,
-  __resetScrollRestoreStateForTests,
-  armScrollRestore,
-  clampScrollTarget,
-  readScrollOffset,
-  readTimelineAnchorCache,
-  readTimelineScrollCache,
-  readTopVisibleAnchor,
-  resetScrollToTop,
-  restoreOrResetScroll,
-  restoreScrollOffset,
-  scrollFeedToTop,
-  shouldSuppressScrollSave,
-  writeTimelineAnchorCache,
-  writeTimelineScrollCache,
-} from "./scroll";
+import { MOBILE_SCROLL_QUERY, __resetScrollRestoreStateForTests, armScrollRestore, clampScrollTarget, readScrollOffset, readTimelineAnchorCache, readTimelineScrollCache, readTopVisibleAnchor, resetScrollToTop, restoreOrResetScroll, restoreScrollOffset, scrollFeedToTop, shouldSuppressScrollSave, writeTimelineAnchorCache, writeTimelineScrollCache, renderedAnchorTarget } from "./scroll";
 
 // A fake scroll container whose `scrollTo({ top })` updates its own `scrollTop`,
 // so readScrollOffset can observe the effect of a write (jsdom's real scrollTop
@@ -458,5 +442,28 @@ describe("readTopVisibleAnchor", () => {
     stubRect(plain, { top: 0, height: 200 });
     container.append(plain);
     expect(readTopVisibleAnchor(container)).toBeNull();
+  });
+});
+
+describe("anchoring when the document scrolls (mobile)", () => {
+  // The timeline's own top has moved 1000px above the viewport.
+  function scrolledPage() {
+    const container = document.createElement("div");
+    container.getBoundingClientRect = () => ({ top: -1000, bottom: 2000, height: 3000 }) as DOMRect;
+    [-1000, -40, 560].forEach((top, index) => {
+      const row = document.createElement("article");
+      row.setAttribute("data-post-uri", `at://post/${index}`);
+      row.getBoundingClientRect = () => ({ top, bottom: top + 600, height: 600 }) as DOMRect;
+      container.appendChild(row);
+    });
+    return container;
+  }
+
+  it("anchors to the post at the top of the screen, not the first in the list", () => {
+    expect(readTopVisibleAnchor(scrolledPage())).toEqual({ uri: "at://post/1", intra: 40 });
+  });
+
+  it("has no target for a post that is not rendered", () => {
+    expect(renderedAnchorTarget(scrolledPage(), { uri: "at://post/9", intra: 0 })).toBeNull();
   });
 });

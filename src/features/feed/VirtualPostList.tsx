@@ -5,7 +5,7 @@ import { postHasVisualMedia } from "../../lib/loaders";
 import { isAdultPost } from "../../lib/moderation";
 import {
   armScrollRestore,
-  clampScrollTarget,
+  clampScrollTarget, renderedAnchorTarget,
   readScrollOffset,
   releaseScrollRestoreGuard,
   scrollOffsetTo,
@@ -212,7 +212,9 @@ export function VirtualPostList({
         }
         return;
       }
-      const target = clampScrollTarget((liveOffsets[anchorIndex] ?? 0) + scrollAnchor.intra, liveTotal, liveViewport);
+      const target =
+        renderedAnchorTarget(container, scrollAnchor) ??
+        clampScrollTarget((liveOffsets[anchorIndex] ?? 0) + scrollAnchor.intra, liveTotal, liveViewport);
       armScrollRestore(target);
       if (Math.abs(readScrollOffset(container) - target) > 1) {
         scrollOffsetTo(container, target);

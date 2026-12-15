@@ -202,6 +202,28 @@ export function restoreOrResetScroll(timelineRef: { readonly current: HTMLElemen
 // layout, which converges once rows settle.
 export type ScrollAnchor = { uri: string; intra: number };
 
+// The top edge a reader sees. When the document scrolls (mobile) the container's
+// own top moves off screen, so the edge is the viewport's.
+function visibleTop(container: HTMLElement): number {
+  return Math.max(0, container.getBoundingClientRect().top);
+}
+
+// Scroll offset that puts an anchored row back where it was, measured from the
+// rendered row, so it holds for either scroller and any content above the list.
+// Null when the row is not rendered.
+export function renderedAnchorTarget(container: HTMLElement, anchor: ScrollAnchor): number | null {
+  const row = [...container.querySelectorAll<HTMLElement>("[data-post-uri]")].find(
+    (element) => element.getAttribute("data-post-uri") === anchor.uri,
+  );
+  const rect = row?.getBoundingClientRect();
+  if (!rect || rect.height <= 0) {
+    return null;
+  }
+  const scroller = container.scrollHeight > container.clientHeight + 1 ? container : document.scrollingElement;
+  const max = scroller ? Math.max(0, scroller.scrollHeight - scroller.clientHeight) : 0;
+  return Math.max(0, Math.min(readScrollOffset(container) + rect.top - visibleTop(container) + anchor.intra, max));
+}
+
 // Find the post row currently at the top edge of the scroll container. This is
 // geometry-only (no scroll arithmetic), so it works whether the desktop
 // `.timeline` element is the scroller or the document/body scrolls on mobile:
@@ -215,7 +237,7 @@ export function readTopVisibleAnchor(container: HTMLElement | null): ScrollAncho
   if (!container) {
     return null;
   }
-  const containerTop = container.getBoundingClientRect().top;
+  const containerTop = visibleTop(container);
   for (const row of container.querySelectorAll<HTMLElement>("[data-post-uri]")) {
     const rect = row.getBoundingClientRect();
     if (rect.height <= 0 || rect.bottom <= containerTop) {
