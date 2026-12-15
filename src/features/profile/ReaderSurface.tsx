@@ -64,6 +64,7 @@ export function ReaderSurface({ page, containerRef, reauthorize, ...handlers }: 
   const load = useCallback((cursor?: string, signal?: AbortSignal) =>
     loadReaderPage(page, term, sort, cursor, signal), [page, term, sort]);
   const { state, loadMore, reset } = useCursorPaged<ReaderItem>(load);
+  const needsPermission = personal && !!handlers.currentDid && /missing required scope/i.test(state.error ?? "");
   const posts = state.items.flatMap((item) => "author" in item ? [{ post: item }] : []);
   const actor = "actor" in page ? "/profile/" + encodeURIComponent(page.actor) : "";
   const source = page.kind === "feed-likes" ? actor + "/feed/" + page.key
@@ -95,13 +96,22 @@ export function ReaderSurface({ page, containerRef, reauthorize, ...handlers }: 
       {state.error && <div className="surface-retry">
         {personal && !handlers.currentDid
           ? <EmptyState title="Sign in to see these accounts" message="This list is specific to your Bluesky account." />
-          : <><ErrorState message={state.error} /><button className="surface-action" onClick={reset}>Retry</button></>}
-        {personal && (handlers.currentDid
-          ? <button className="surface-action" onClick={reauthorize}>Update permissions</button>
-          : <ReaderLink className="surface-action" href="/profile">Sign in</ReaderLink>)}
+          : needsPermission
+            ? <EmptyState title="Permission needed" message={page.kind === "activity"
+              ? "Allow BigBsky to see which accounts you’ve turned on notifications for."
+              : "Allow BigBsky to see which accounts you follow also follow this person."} />
+            : <><ErrorState message={state.error} /><button className="surface-action" onClick={reset}>Retry</button></>}
+        {needsPermission && <button className="surface-action" onClick={reauthorize}>Update permissions</button>}
+        {personal && !handlers.currentDid && <ReaderLink className="surface-action" href="/profile">Sign in</ReaderLink>}
         <a className="surface-action" href={"https://bsky.app" + location.pathname + location.search} target="_blank" rel="noreferrer">Open on Bluesky</a>
       </div>}
-      {state.status === "ready" && !state.items.length && <EmptyState title="No results" message="There’s nothing to show here yet." />}
+      {state.status === "ready" && !state.items.length && (
+        page.kind === "activity"
+          ? <EmptyState title="No activity subscriptions" message="Accounts you turn on post notifications for will appear here." />
+          : page.kind === "known-followers"
+            ? <EmptyState title="No followers you know" message="Nobody you follow currently follows this account." />
+            : <EmptyState title="No results" message="There’s nothing to show here yet." />
+      )}
       {posts.length > 0 ? <VirtualPostList {...handlers} containerRef={containerRef} density="comfortable"
         items={posts} onRenderedRowsChange={() => {}}>{more}</VirtualPostList> : <>
         <div className={page.kind === "pack" || page.kind === "short-pack" ? "search-results-list" : "reader-people"}>

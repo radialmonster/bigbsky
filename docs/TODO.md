@@ -6,7 +6,6 @@ lives in GitHub issues; link the number where one exists.
 ## Now
 
 - [ ] [#57](https://github.com/radialmonster/bigbsky/issues/57) With a test account, complete both sign-in and registration from **Subscribe**. Confirm each returns to the selected feed, saves it once in My Feeds and keeps it there after reload.
-- [ ] [#55](https://github.com/radialmonster/bigbsky/issues/55) Verify known followers, activity subscriptions and video while signed in. Check a real starter pack short link.
 
 ## Check back
 
@@ -14,6 +13,8 @@ lives in GitHub issues; link the number where one exists.
 - [ ] Has Bluesky enabled post editing? Then switch ours on
 
 ## Done
+
+- [x] [#55](https://github.com/radialmonster/bigbsky/issues/55) Verified two live starter pack short links, signed-in video, Followers you know and Activity subscriptions. Explain missing permissions and empty lists separately.
 
 - [x] [#52](https://github.com/radialmonster/bigbsky/issues/52) Reserve extra space for visible photos and videos before measurement. Capture the reading position immediately before navigation. Verified mobile header offsets, media and quote sizes, and returning from a post on phone, desktop and ultrawide screens.
 

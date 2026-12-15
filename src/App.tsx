@@ -761,13 +761,6 @@ export function App() {
     setMissingScopes([]);
   }, [missingScopes]);
 
-  const handleReauthorize = useCallback(() => {
-    const handle = authState.session?.handle;
-    if (handle) {
-      void startSignIn(handle);
-    }
-  }, [authState.session?.handle]);
-
   // Like overrides keyed by post URI: { uri } is the like-record URI ("" / falsy
   // = not liked), count is the displayed like count. Lives here (not in the
   // card) so optimistic state survives row virtualization. in-flight set guards
@@ -844,6 +837,13 @@ export function App() {
       setToasts((current) => current.filter((toast) => toast.id !== id));
     }, 6000);
   }, []);
+
+  const handleReauthorize = useCallback(() => {
+    const account = authState.session?.did || authState.session?.handle;
+    if (account) {
+      void startSignIn(account).catch(() => pushToast("Couldn’t open Bluesky. Try updating permissions again.", "error"));
+    }
+  }, [authState.session, pushToast]);
 
   const dismissToast = useCallback((id: number) => {
     setToasts((current) => current.filter((toast) => toast.id !== id));
@@ -2937,11 +2937,12 @@ export function App() {
           </dialog>
         )}
 
-        {missingScopes.length > 0 && (
+        {missingScopes.length > 0 && !(route.kind === "surface" &&
+          (route.reader?.kind === "activity" || route.reader?.kind === "known-followers")) && (
           <div className="reauth-banner" role="status">
             <div>
-              <strong>Permissions updated</strong>
-              <span>BigBsky added new capabilities since you signed in. Re-authorize to keep everything working.</span>
+              <strong>New permissions available</strong>
+              <span>Review the new permissions on Bluesky to use all BigBsky features.</span>
             </div>
             <div className="reauth-banner-actions">
               <button type="button" className="reauth-primary" onClick={handleReauthorize}>
