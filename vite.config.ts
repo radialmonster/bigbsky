@@ -16,13 +16,9 @@ export default defineConfig({
     // Newer Node ships its own global `localStorage` (undefined unless a backing
     // file is configured), which hides jsdom's. Turn it off in test workers. The
     // guard keeps older Node, which rejects the unknown flag, working.
-    poolOptions: {
-      forks: {
-        execArgv: process.allowedNodeEnvironmentFlags.has("--no-experimental-webstorage")
-          ? ["--no-experimental-webstorage"]
-          : [],
-      },
-    },
+    execArgv: process.allowedNodeEnvironmentFlags.has("--no-experimental-webstorage")
+      ? ["--no-experimental-webstorage"]
+      : [],
   },
   build: {
     outDir: "dist",

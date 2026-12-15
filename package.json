@@ -16,21 +16,23 @@
     "@atproto-labs/identity-resolver": "^0.4.0",
     "@atproto/api": "^0.34.0",
     "@atproto/oauth-client-browser": "0.4.1",
-    "hls.js": "^1.6.16",
+    "hls.js": "^1.7.5",
     "lande": "^1.0.10",
-    "lucide-react": "^0.468.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "lucide-react": "^1.91.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@testing-library/react": "^16.3.2",
-    "@types/node": "^22.20.0",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
-    "@vitejs/plugin-react": "^5.0.0",
-    "jsdom": "^25.0.1",
-    "typescript": "^5.7.0",
-    "vite": "^6.0.0",
-    "vitest": "^3.2.6"
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
   }
 }
