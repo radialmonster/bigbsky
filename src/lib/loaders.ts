@@ -24,6 +24,7 @@ import {
   getList,
   getListFeed,
   getPopularFeedGenerators,
+  getPublicVideos,
   getEmbedImages,
   getVideoEmbed,
   isListUri,
@@ -41,7 +42,7 @@ import {
   searchPostsAuthed,
 } from "../auth";
 import type { FeedSource } from "../sources";
-import type { RouteState } from "../router";
+import { videoFeedUri, type RouteState } from "../router";
 import type { Cache } from "./cache";
 import {
   buildAnchoredThreadParts,
@@ -287,22 +288,15 @@ export function createFeedLoader(deps: FeedLoaderDeps) {
     }));
 
     try {
-      const readPage = (pageCursor?: string) =>
-        source.uri === "following"
-          ? getFollowingTimeline(pageCursor, signal)
-          : isListUri(source.uri)
-            ? getListFeed(source.uri, pageCursor, signal)
-            : signedInDid
-              ? getFeedAuthed(source.uri, pageCursor, signal)
-              : getFeed(source.uri, pageCursor, signal);
-      let response =
-        source.uri === "following"
-          ? await getFollowingTimeline(cursor, signal)
-          : isListUri(source.uri)
-            ? await getListFeed(source.uri, cursor, signal)
-            : signedInDid
-              ? await getFeedAuthed(source.uri, cursor, signal)
-              : await getFeed(source.uri, cursor, signal);
+      const readPage = (pageCursor?: string) => {
+        if (source.uri === "following") return getFollowingTimeline(pageCursor, signal);
+        if (isListUri(source.uri)) return getListFeed(source.uri, pageCursor, signal);
+        if (signedInDid) return getFeedAuthed(source.uri, pageCursor, signal);
+        // The official video generator rejects anonymous requests.
+        if (source.uri === videoFeedUri) return getPublicVideos(pageCursor, signal);
+        return getFeed(source.uri, pageCursor, signal);
+      };
+      let response = await readPage(cursor);
       // Media (grid) density hides text-only posts, so a single page can yield
       // only a couple of visual items. Top up by fetching more pages until the
       // batch has ~a screenful of visual content (or we hit the page cap). This

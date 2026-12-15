@@ -27,6 +27,9 @@ Source: Bluesky/atproto news review, 2026-12-14.
 
 ## Done
 
+- [x] Native follower, engagement, discovery, starter pack and activity pages, notification and reader settings links, and single-post scrollbar (#55). Messages still open on Bluesky.
+- [x] Refresh upstream references and point AGENTS.md to bps-website and the moved AT Protocol lexicons.
+
 - [x] Expand shortened URL labels without rewriting links. Recognize domain-swapped feed, list, search and saved paths. Offer the original Bluesky destination for unsupported pages (#54).
 
 - [x] Complete visible author threads on Home without blocking first paint (#53).

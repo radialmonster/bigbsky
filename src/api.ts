@@ -67,6 +67,7 @@ export type Profile = {
   avatar?: string;
   description?: string;
   pronouns?: string;
+  associated?: { labeler?: boolean };
   website?: string;
   links?: Array<{ uri?: string; url?: string; title?: string }>;
   followersCount?: number;
@@ -398,6 +399,38 @@ export function getList(list: string, signal?: AbortSignal) {
   );
 }
 
+export function getConnections(actor: string, kind: "followers" | "follows", cursor?: string, signal?: AbortSignal) {
+  const params = { actor, limit: "50", ...(cursor ? { cursor } : {}) };
+  return kind === "followers"
+    ? getJson<{ followers: Profile[]; cursor?: string }>("app.bsky.graph.getFollowers", params, signal)
+        .then(({ followers, cursor }) => ({ items: followers, cursor }))
+    : getJson<{ follows: Profile[]; cursor?: string }>("app.bsky.graph.getFollows", params, signal)
+        .then(({ follows, cursor }) => ({ items: follows, cursor }));
+}
+
+export interface StarterPack {
+  uri: string;
+  creator: Profile;
+  record: { name?: string; description?: string };
+  list?: { uri: string; listItemCount?: number };
+  listItemsSample?: { subject: Profile }[];
+  feeds?: FeedGeneratorView[];
+}
+
+export function getActorPacks(actor: string, cursor?: string, signal?: AbortSignal) {
+  return getJson<{ starterPacks: StarterPack[]; cursor?: string }>("app.bsky.graph.getActorStarterPacks",
+    { actor, ...(cursor ? { cursor } : {}) }, signal);
+}
+
+export function getPack(starterPack: string, signal?: AbortSignal) {
+  return getJson<{ starterPack: StarterPack }>("app.bsky.graph.getStarterPack", { starterPack }, signal);
+}
+
+export function getMembers(list: string, cursor?: string, signal?: AbortSignal) {
+  return getJson<{ items: { subject: Profile }[]; cursor?: string }>("app.bsky.graph.getList",
+    { list, limit: "50", ...(cursor ? { cursor } : {}) }, signal);
+}
+
 export function getActorFeeds(actor: string, limit = 30, signal?: AbortSignal, cursor?: string) {
   return getJson<PopularFeedsResponse>(
     "app.bsky.feed.getActorFeeds",
@@ -425,11 +458,20 @@ export function getProfile(actor: string, signal?: AbortSignal) {
   return getJson<Profile>("app.bsky.actor.getProfile", { actor }, signal);
 }
 
-export function searchPosts(query: string, sort: "top" | "latest", lang?: string, cursor?: string, signal?: AbortSignal) {
+export async function getPublicVideos(cursor?: string, signal?: AbortSignal): Promise<FeedResponse> {
+  const page = await getJson<SearchPostsResponse>("app.bsky.feed.searchPostsV2",
+    { hasVideo: "true", sort: "top", limit: "30", ...(cursor ? { cursor } : {}) }, signal, SEARCH_API_HOST);
+  return { feed: page.posts.map((post) => ({ post })), cursor: page.cursor };
+}
+
+export type PostFilters = { author?: string; hashtag?: string };
+export function searchPosts(query: string, sort: "top" | "latest", lang?: string, cursor?: string, signal?: AbortSignal, filters?: PostFilters) {
   return getJson<SearchPostsResponse>(
     "app.bsky.feed.searchPostsV2",
     {
-      query,
+      ...(query ? { query } : {}),
+      ...(filters?.author ? { authors: filters.author } : {}),
+      ...(filters?.hashtag ? { hashtags: filters.hashtag } : {}),
       sort: sort === "latest" ? "recent" : "top",
       // Without this only a recent window of posts is searched.
       allTime: "true",

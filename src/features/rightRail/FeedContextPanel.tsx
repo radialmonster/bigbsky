@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ReaderLink } from "../common/ReaderLink";
 import { Hash, List } from "lucide-react";
 import { isListUri, type FeedGeneratorView, type ListView, type Profile, type FeedPost } from "../../api";
 import type { FeedSource } from "../../sources";
@@ -62,7 +63,9 @@ export function FeedContextPanel({
           <dd>
             {isList
               ? listMetadata?.listItemCount?.toLocaleString() ?? "-"
-              : (metadata?.likeCount ?? metadata?.likedByCount)?.toLocaleString() ?? "-"}
+              : creatorHandle && rkey ? <ReaderLink className="post-link" href={`/profile/${creatorHandle}/feed/${rkey}/liked-by`}>
+                {(metadata?.likeCount ?? metadata?.likedByCount)?.toLocaleString() ?? "-"}
+              </ReaderLink> : "-"}
           </dd>
         </div>
         <div>

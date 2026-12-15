@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Profile } from "../../api";
 import { safeHttpUrl } from "../../lib/url";
+import { ReaderLink } from "../common/ReaderLink";
 import { AuthorName } from "../common/AuthorName";
 import { Avatar } from "../common/Avatar";
 import { useResetTimeout } from "../common/useResetTimeout";
@@ -101,7 +102,8 @@ export function ProfileDetailHeader({
     }
   }
 
-  const bskyUrl = `https://bsky.app/profile/${encodeURIComponent(profile?.handle || actor)}`;
+  const path = `/profile/${encodeURIComponent(profile?.handle || actor)}`;
+  const bskyUrl = "https://bsky.app" + path;
   const visibleTabs: ProfileTab[] = canPost ? ["new-post", ...profileTabs] : [...profileTabs];
 
   // The website field and the newer link list can repeat each other.
@@ -192,17 +194,23 @@ export function ProfileDetailHeader({
       <dl className="profile-detail-stats">
         <div>
           <dt>Followers</dt>
-          <dd>{profile?.followersCount?.toLocaleString() ?? "-"}</dd>
+          <dd><ReaderLink className="post-link" href={path + "/followers"}>{profile?.followersCount?.toLocaleString() ?? "-"}</ReaderLink></dd>
         </div>
         <div>
           <dt>Following</dt>
-          <dd>{profile?.followsCount?.toLocaleString() ?? "-"}</dd>
+          <dd><ReaderLink className="post-link" href={path + "/follows"}>{profile?.followsCount?.toLocaleString() ?? "-"}</ReaderLink></dd>
         </div>
         <div>
           <dt>Posts</dt>
           <dd>{profile?.postsCount?.toLocaleString() ?? "-"}</dd>
         </div>
       </dl>
+      <nav className="reader-tools" aria-label="Profile links">
+        <ReaderLink className="post-link" href={path + "/search"}>Search posts</ReaderLink>
+        <ReaderLink className="post-link" href={path + "/known-followers"}>Followers you know</ReaderLink>
+        <ReaderLink className="post-link" href={path + "/starter-packs"}>Starter packs</ReaderLink>
+        {profile?.associated?.labeler && <ReaderLink className="post-link" href={path + "/labeler/liked-by"}>Labeler likes</ReaderLink>}
+      </nav>
       <div className="profile-tabs" aria-label="Profile tabs">
         {visibleTabs.map((tab) => (
           <button className={selectedTab === tab ? "selected" : ""} key={tab} type="button" onClick={() => onSelectTab(tab)}>

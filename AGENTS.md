@@ -16,11 +16,11 @@ Bluesky / atproto API reference (use these to confirm endpoints, lexicons, and t
 - Installed source of truth: the `@atproto/*` packages in `node_modules/@atproto/` (`api`, `oauth-client-browser`, `xrpc`, `syntax`, etc.). The full lexicon/API surface lives in `node_modules/@atproto/api/dist/client/lexicons.{js,d.ts}` — prefer this over guessing endpoint shapes.
 - Local clones of the upstream repos live under `docs/` (gitignored via `docs/*/`, read-only reference — never edit; grep them instead). There are two layers, each with a *code* repo and a *docs* repo:
   - **AT Protocol layer** (the low-level protocol: repos, DIDs, lexicons, XRPC):
-    - `docs/atproto/` — the atproto monorepo: TypeScript reference, lexicon definitions (`lexicons/`), and the `@atproto/*` package source. The canonical "what does this API do" source. (https://github.com/bluesky-social/atproto)
-    - `docs/atproto-website/` — source of the **atproto.com** docs site; protocol specs/guides under `docs/atproto-website/docs/`. (https://github.com/bluesky-social/atproto-website)
+    - `docs/atproto/` — the atproto monorepo. The API lexicons live in `packages/api/lexicons/` and the server lexicons in `packages/bsky/lexicons/`. (https://github.com/bluesky-social/atproto)
+    - `docs/atproto-website/` — source of **atproto.com**. See `src/app/[locale]/specs/` and `src/app/[locale]/guides/`. (https://github.com/bluesky-social/atproto-website)
   - **Bluesky app layer** (the `app.bsky.*` API and the client built on the protocol):
     - `docs/social-app/` — the official bsky.app client. Reference for "how does Bluesky implement X" (rendering, threads, embeds, UX). (https://github.com/bluesky-social/social-app)
-    - `docs/bsky-docs/` — source of the **docs.bsky.app** site; app-developer tutorials, starter templates, and API guides under `docs/bsky-docs/docs/`. (https://github.com/bluesky-social/bsky-docs)
+    - `docs/bps-website/docs/` — current **bsky.network** guides. The old `docs/bsky-docs/` repository is deprecated. (https://github.com/bluesky-social/bps-website)
   - **Example apps / code** (TypeScript, useful patterns to copy from):
     - `docs/nextjs-oauth-tutorial/` — atproto OAuth tutorial, but a **server-side confidential client** (`@atproto/oauth-client-node`: JWKS keypair, DB sessions). Good for OAuth *concepts* (scopes, client metadata, callback/state), NOT the same client model as BigBsky. (https://github.com/bluesky-social/nextjs-oauth-tutorial)
     - `docs/statusphere-example-app/` — full example atproto web app (OAuth + reading/writing records). (https://github.com/bluesky-social/statusphere-example-app)
@@ -38,7 +38,7 @@ These are shallow clones kept out of version control. To refresh them to the lat
 
 ```sh
 # Update all reference clones (run from the repo root)
-for r in atproto atproto-website social-app bsky-docs nextjs-oauth-tutorial statusphere-example-app cookbook; do git -C "docs/$r" pull --depth 1 --ff-only; done
+for r in atproto atproto-website social-app bps-website bsky-docs nextjs-oauth-tutorial statusphere-example-app cookbook; do git -C "docs/$r" pull --deepen=100 --ff-only; done
 
 # Or re-clone a single one from scratch
 rm -rf docs/atproto && git clone --depth 1 https://github.com/bluesky-social/atproto.git docs/atproto

@@ -900,10 +900,11 @@ export async function searchPostsAuthed(
   lang?: string,
   cursor?: string,
   signal?: AbortSignal,
+  filters?: import("./api").PostFilters,
 ): Promise<SearchPostsResponse> {
   const session = await ensureSession();
   if (!session) {
-    return searchPosts(query, sort, lang, cursor, signal);
+    return searchPosts(query, sort, lang, cursor, signal, filters);
   }
   const { Agent } = await import("@atproto/api");
   const agent = new Agent(session);
@@ -912,14 +913,20 @@ export async function searchPostsAuthed(
   // Sessions approved before searchPostsV2 was requested keep the old method.
   const response = await agent.app.bsky.feed
     .searchPostsV2(
-      { query, sort: sort === "latest" ? "recent" : "top", allTime: true, ...(lang ? { languages: [lang] } : {}), ...page },
+      {
+        ...(query ? { query } : {}),
+        ...(filters?.author ? { authors: [filters.author] } : {}),
+        ...(filters?.hashtag ? { hashtags: [filters.hashtag] } : {}),
+        sort: sort === "latest" ? "recent" : "top", allTime: true, ...(lang ? { languages: [lang] } : {}), ...page,
+      },
       options,
     )
     .catch((error: unknown) => {
       if (!/scope/i.test(error instanceof Error ? error.message : String(error))) {
         throw error;
       }
-      return agent.app.bsky.feed.searchPosts({ q: query, sort, ...(lang ? { lang } : {}), ...page }, options);
+      const q = [filters?.author && `from:${filters.author}`, filters?.hashtag && `#${filters.hashtag}`, query].filter(Boolean).join(" ");
+      return agent.app.bsky.feed.searchPosts({ q, sort, ...(lang ? { lang } : {}), ...page }, options);
     });
   return {
     posts: (response.data.posts ?? []) as unknown as SearchPostsResponse["posts"],
@@ -1628,6 +1635,20 @@ export type NotificationsPage = { notifications: NotificationItem[]; cursor?: st
 
 // Fetch a page of the signed-in user's notifications. Returns an empty page when
 // signed out. Routed through the user's session/AppView.
+export async function getViewerPeople(actor: string | null, cursor?: string, signal?: AbortSignal) {
+  const session = await ensureSession();
+  if (!session) throw new Error("Sign in to see these accounts.");
+  const { Agent } = await import("@atproto/api");
+  const agent = new Agent(session);
+  const params = { limit: 50, ...(cursor ? { cursor } : {}) };
+  if (actor) {
+    const { data } = await agent.app.bsky.graph.getKnownFollowers({ ...params, actor }, { signal });
+    return { items: data.followers as Profile[], cursor: data.cursor };
+  }
+  const { data } = await agent.app.bsky.notification.listActivitySubscriptions(params, { signal });
+  return { items: data.subscriptions as Profile[], cursor: data.cursor };
+}
+
 export async function getNotifications(cursor?: string): Promise<NotificationsPage> {
   const session = await ensureSession();
   if (!session) {

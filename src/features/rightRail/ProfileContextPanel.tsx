@@ -1,6 +1,7 @@
 import type { Profile } from "../../api";
 import { displayName } from "../../sources";
 import { Avatar } from "../common/Avatar";
+import { ReaderLink } from "../common/ReaderLink";
 
 export function ProfileContextPanel({ actor, profile }: { actor: string; profile: Profile | null }) {
   return (
@@ -12,7 +13,7 @@ export function ProfileContextPanel({ actor, profile }: { actor: string; profile
       <dl>
         <div>
           <dt>Followers</dt>
-          <dd>{profile?.followersCount?.toLocaleString() ?? "-"}</dd>
+          <dd><ReaderLink className="post-link" href={`/profile/${encodeURIComponent(actor)}/followers`}>{profile?.followersCount?.toLocaleString() ?? "-"}</ReaderLink></dd>
         </div>
         <div>
           <dt>Posts</dt>

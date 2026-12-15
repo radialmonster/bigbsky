@@ -16,9 +16,9 @@
 //     reader calls (feed.getTimeline/getFeed/getFeedSkeleton/getFeedGenerator(s)/getAuthorFeed/
 //     getActorFeeds/getListFeed/getPostThread/getLikes/getRepostedBy/getQuotes/
 //     searchPosts/searchPostsV2, draft.getDrafts/createDraft/deleteDraft,
-//     graph.getList(s)/muteActorList/unmuteActorList,
+//     graph.getList(s)/getKnownFollowers/muteActorList/unmuteActorList,
 //     actor.getProfile/searchActors/getPreferences/putPreferences,
-//     notification.listNotifications/getUnreadCount/updateSeen,
+//     notification.listNotifications/getUnreadCount/updateSeen/listActivitySubscriptions,
 //     bookmark.getBookmarks/createBookmark/deleteBookmark (native bookmarks —
 //     bookmarks are stored privately by the AppView like mutes, not as repo
 //     records, so they are rpc: scopes, not repo:),

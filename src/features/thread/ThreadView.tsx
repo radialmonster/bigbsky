@@ -28,7 +28,8 @@ import {
   type ThreadPart,
   type ThreadedFeedItem,
 } from "../../lib/threads";
-import { postBskyUrl, profilePath, handleInternalLinkClick, extractFacetLinks } from "../../lib/url";
+import { postBskyUrl, postPath, profilePath, handleInternalLinkClick, extractFacetLinks } from "../../lib/url";
+import { ReaderLink } from "../common/ReaderLink";
 import { displayName } from "../../sources";
 import {
   PostCard,
@@ -625,6 +626,12 @@ export function ThreadView({
                 Separated
               </button>
             </div>
+          )}
+          {engagement && (
+            <ReaderLink className="post-link" href={postPath(rootPost) + "/" +
+              (engagement === "likes" ? "liked-by" : engagement === "reposts" ? "reposted-by" : "quotes")}>
+              Open {engagement} page
+            </ReaderLink>
           )}
           {engagement && (
             <ThreadEngagementPanel

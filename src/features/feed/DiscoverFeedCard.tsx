@@ -1,6 +1,7 @@
 import { Bookmark, Hash, Loader2, Plus } from "lucide-react";
 import type { FeedGeneratorView } from "../../api";
 import type { FeedSource } from "../../sources";
+import { ReaderLink } from "../common/ReaderLink";
 
 export function DiscoverFeedCard({
   feed,
@@ -50,9 +51,11 @@ export function DiscoverFeedCard({
           <small>by @{feed.creator?.handle ?? "unknown"}</small>
           {feed.description && <span className="discover-feed-desc">{feed.description}</span>}
         </span>
-        {typeof likes === "number" && <span className="discover-feed-likes">{likes.toLocaleString()} likes</span>}
       </button>
       <div className="discover-feed-actions">
+        {typeof likes === "number" && feed.creator?.handle && feedRkey && (
+          <ReaderLink className="discover-feed-likes" href={`/profile/${feed.creator.handle}/feed/${feedRkey}/liked-by`}>{likes.toLocaleString()} likes</ReaderLink>
+        )}
         {canFollow && onToggleFollow && (
           <button
             type="button"

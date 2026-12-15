@@ -8,9 +8,11 @@ import {
 } from "../../auth";
 import { rateLimitMessage, type Profile } from "../../api";
 import { AuthorName } from "../common/AuthorName";
+import { ReaderLink } from "../common/ReaderLink";
 import { Avatar } from "../common/Avatar";
 import { EmptyState, ErrorState, LoadingState } from "../common/State";
 import { formatPostTime } from "../../lib/time";
+import { safeLocalStorageGet } from "../../lib/storage";
 
 const notificationReasonText: Record<string, string> = {
   like: "liked your post",
@@ -40,7 +42,8 @@ function AuthedNotifications({
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<string | undefined>(undefined);
-  const [tab, setTab] = useState<"all" | "mentions">("all");
+  const [tab, setTab] = useState<"all" | "mentions">(() =>
+    safeLocalStorageGet("bigbsky:mentions-first") === "true" ? "mentions" : "all");
   // When the read fails, check whether it's because the session is missing the
   // notification scope (added after this user's last consent) so we can offer a
   // contextual re-authorize instead of a dead-end error.
@@ -154,7 +157,7 @@ function AuthedNotifications({
       {status === "ready" && visible.length === 0 && (
         <EmptyState title="No notifications" message={tab === "mentions" ? "No mentions, replies, or quotes yet." : "You're all caught up."} />
       )}
-      {status === "ready" && visible.length > 0 && (
+      {status === "ready" && (visible.length > 0 || cursor) && (
         <section className="notif-feed" aria-label="Notifications">
           {visible.map((item) => (
             <button
@@ -271,6 +274,10 @@ export function NotificationsSurface({
     <section className="profile-notifications">
       <section className="surface-placeholder">
         <h2>Notifications</h2>
+        <nav className="reader-tools" aria-label="Notification pages">
+          <ReaderLink className="post-link" href="/notifications/activity">Activity subscriptions</ReaderLink>
+          <ReaderLink className="post-link" href="/settings/notifications">Notification settings</ReaderLink>
+        </nav>
         <p>
           {auth.session
             ? "Your Bluesky notifications — likes, reposts, follows, replies, mentions, and quotes. Click any item to open the related post or profile."

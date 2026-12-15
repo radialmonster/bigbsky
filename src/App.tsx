@@ -149,7 +149,9 @@ import {
   signOut,
   startSignIn,
 } from "./auth";
-import { getRouteState, type RouteState } from "./router";
+import { getRouteState, type RouteState, videoFeedUri } from "./router";
+import { ReaderLink, ReaderNavigation } from "./features/common/ReaderLink";
+import { ReaderSurface } from "./features/profile/ReaderSurface";
 import { displayName, feedSources, navigationItems, type FeedSource } from "./sources";
 import { AutoLoadMoreButton } from "./features/feed/AutoLoadMoreButton";
 import { VirtualPostList } from "./features/feed/VirtualPostList";
@@ -1195,7 +1197,8 @@ export function App() {
     : densityModes.includes(densityByContext[densityKey])
       ? densityByContext[densityKey]
       : undefined;
-  const storedDensity = routeDensity || defaultDensity;
+  const storedDensity = route.kind === "feed" && activeSource.uri === videoFeedUri
+    ? "media" : routeDensity || defaultDensity;
   // A feed can override Show Media on/off; otherwise it inherits the global
   // Settings preference. Media density needs media visible, so it falls back to
   // comfortable when the effective preference is off.
@@ -2699,9 +2702,10 @@ export function App() {
       if (!trimmed) {
         return;
       }
-      submitSearch(trimmed.startsWith("#") ? trimmed : `#${trimmed}`);
+      const path = "/hashtag/" + encodeURIComponent(trimmed.replace(/^#/, ""));
+      navigate(getRouteState(path), path);
     },
-    [submitSearch],
+    [navigate],
   );
   const clearSearch = () => {
     setGlobalSearchText("");
@@ -2719,6 +2723,7 @@ export function App() {
 
   return (
     <ToastContext.Provider value={pushToast}>
+    <ReaderNavigation.Provider value={navigate}>
     <TagSearchContext.Provider value={openTag}>
       <ShowNsfwContext.Provider value={showNsfw}>
       <ShowMediaContext.Provider value={effectiveShowMedia}>
@@ -2929,6 +2934,21 @@ export function App() {
             scrollFallbackTarget={activeScrollFallback}
             onAnchorRestored={clearPendingAnchor}
           />
+        ) : route.kind === "surface" && route.reader ? (
+          <DensityContext.Provider value="comfortable">
+            <ReaderSurface
+              key={JSON.stringify([route.reader, signedInDid])}
+              page={route.reader}
+              currentDid={signedInDid ?? undefined}
+              containerRef={timelineRef}
+              reauthorize={handleReauthorize}
+              onOpenImage={openImageViewer}
+              onOpenPost={openPost}
+              onOpenProfile={openProfile}
+              localLists={localLists}
+              onToggleListPost={togglePostInLocalList}
+            />
+          </DensityContext.Provider>
         ) : route.kind === "surface" ? (
           <SurfaceView
             containerRef={timelineRef}
@@ -2969,7 +2989,10 @@ export function App() {
             homeOptions={homeOptions}
             onHomeSourceChange={setHomeSource}
             onOpenSearch={() => navigate({ kind: "search" }, "/search")}
-            onOpenSearchQuery={submitSearch}
+            onOpenSearchQuery={(term) => {
+              const path = "/topic/" + encodeURIComponent(term);
+              navigate(getRouteState(path), path);
+            }}
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}
             onTogglePinnedFeed={togglePinnedFeed}
@@ -3101,6 +3124,9 @@ export function App() {
             className={`timeline ${density}`}
             ref={timelineRef}
           >
+            {activeSource.uri === videoFeedUri && !signedInDid && !feedWaitingForAuth && (
+              <p className="settings-note">Showing popular public videos. <ReaderLink className="post-link" href="/profile">Sign in</ReaderLink> for Bluesky’s Video feed.</p>
+            )}
             {feedState.status === "loading" && <LoadingState label={feedWaitingForAuth ? "Checking browser session" : "Loading Bluesky posts"} />}
             {feedState.status === "error" && <ErrorState message={feedState.error || "Feed failed to load."} />}
             {feedState.status === "rate-limit" && <RateLimitState message={feedState.error} />}
@@ -3198,6 +3224,7 @@ export function App() {
       </ShowMediaContext.Provider>
       </ShowNsfwContext.Provider>
     </TagSearchContext.Provider>
+    </ReaderNavigation.Provider>
     </ToastContext.Provider>
   );
 }
@@ -3554,14 +3581,21 @@ function SurfaceView({
   }
 
   if (name === "settings") {
+    const section = location.pathname.startsWith("/notifications/") ? "notifications" : location.pathname.split("/")[2];
     return (
       <div className="timeline comfortable">
         <section className="surface-placeholder">
           <h2>Settings</h2>
-          <p>Local reader preferences and account/session controls live here. No BigBsky backend storage is used for v1 reader data.</p>
+          <p>Choose how BigBsky looks and works on this device.</p>
+          <nav className="reader-tools" aria-label="Settings sections">
+            {Object.entries({ "": "All", "following-feed": "Home", appearance: "Appearance", "content-and-media": "Media",
+              language: "Languages", notifications: "Notifications", account: "Account", "saved-feeds": "Saved feeds", about: "About" })
+              .map(([path, label]) => <ReaderLink key={path} className="post-link" aria-current={(section || "") === path ? "page" : undefined}
+                href={path ? "/settings/" + path : "/settings"}>{label}</ReaderLink>)}
+          </nav>
         </section>
         <section className="settings-grid" aria-label="Settings sections">
-          <article className="settings-panel">
+          <article className="settings-panel" hidden={!!section && section !== "following-feed"}>
             <span>Home</span>
             <h3>Home Page</h3>
             <p>Choose what the house icon and bigbsky.com open. Following needs sign-in; if you&apos;re signed out, Home falls back to Discover so it never breaks.</p>
@@ -3578,7 +3612,7 @@ function SurfaceView({
               <p className="settings-note">Signed out — Home currently shows Discover until you sign in.</p>
             )}
           </article>
-          <article className="settings-panel">
+          <article className="settings-panel" hidden={!!section && section !== "appearance"}>
             <span>Active</span>
             <h3>Appearance</h3>
             <dl>
@@ -3620,7 +3654,7 @@ function SurfaceView({
             />
             <p className="settings-note">Stored locally in this browser. On narrow screens these columns hide automatically to fit.</p>
           </article>
-          <article className="settings-panel">
+          <article className="settings-panel" hidden={!!section && section !== "content-and-media"}>
             <span>{showMedia ? "On" : "Off"}</span>
             <h3>Media</h3>
             <p>On by default. Turn off for text-only reading: media becomes a per-post reveal control.</p>
@@ -3640,7 +3674,7 @@ function SurfaceView({
             </a>
             <p className="settings-note">Both preferences are stored locally in this browser only.</p>
           </article>
-          <article className="settings-panel">
+          <article className="settings-panel" hidden={!!section && section !== "language"}>
             <span>{contentLanguages.length === 0 ? "Any" : `${contentLanguages.length} selected`}</span>
             <h3>Show posts from language</h3>
             <p>Filter the posts you see down to the languages you read. Only custom feeds (including Discover) are filtered — your Following timeline and Lists are left alone.</p>
@@ -3687,7 +3721,7 @@ function SurfaceView({
             </label>
             <p className="settings-note">Untagged posts are detected from their text, so short or ambiguous ones may slip through (kept, not hidden). “Any” clears the filter. Stored locally in this browser only.</p>
           </article>
-          <article className="settings-panel">
+          <article className="settings-panel" hidden={!!section}>
             <span>Local</span>
             <h3>Browser Data</h3>
             <dl>
@@ -3737,7 +3771,8 @@ function SurfaceView({
               Clear local reader data
             </button>
           </article>
-          <article className={auth.session ? "settings-panel" : "settings-panel settings-account-first"}>
+          {(!section || section === "notifications") && <NotificationSettings />}
+          <article hidden={!!section && section !== "account"} className={auth.session ? "settings-panel" : "settings-panel settings-account-first"}>
             <span>{auth.session ? "Signed in" : "Signed out"}</span>
             <h3>Account</h3>
             {auth.session ? (
@@ -3807,7 +3842,28 @@ function SurfaceView({
     );
   }
 
-  if ((name === "profile" || name === "notifications") && auth.session) {
+  if (name === "notifications" && auth.session) {
+    return (
+      <div className="timeline comfortable" ref={containerRef}>
+        <NotificationsSurface
+          auth={auth}
+          pinnedFeedCount={pinnedFeedCount}
+          pinnedNotificationIds={pinnedNotificationIds}
+          pinnedProfileCount={pinnedProfileCount}
+          pinnedSearchCount={pinnedSearchCount}
+          localListCount={localLists.length}
+          onOpenSearch={onOpenSearch}
+          onTogglePinnedNotification={onTogglePinnedNotification}
+          onOpenPostByUri={onOpenPostByUri}
+          onOpenProfile={onOpenProfile}
+          onNotificationsSeen={onNotificationsSeen}
+          onReauthorize={onReauthorize}
+        />
+      </div>
+    );
+  }
+
+  if (name === "profile" && auth.session) {
     return (
       <SelfProfileSurface
         auth={auth.session}
@@ -3898,10 +3954,11 @@ function SurfaceView({
   }
 
   if (name === "chat") {
+    const target = location.pathname.startsWith("/messages") ? location.pathname + location.search + location.hash : "/messages";
     return (
       <div className="timeline comfortable">
         <section className="surface-placeholder">
-          <h2>Chat</h2>
+          <h2>Messages</h2>
           <p>
             BigBsky is a reader and intentionally does not handle direct
             messages. DMs stay on Bluesky, where your conversations and privacy
@@ -3910,11 +3967,11 @@ function SurfaceView({
           </p>
           <a
             className="surface-action"
-            href="https://bsky.app/messages"
+            href={"https://bsky.app" + target}
             target="_blank"
             rel="noreferrer"
           >
-            Open messages on Bluesky
+            {target === "/messages" ? "Open messages on Bluesky" : "Continue to this conversation on Bluesky"}
           </a>
         </section>
       </div>
@@ -3932,7 +3989,10 @@ function SurfaceView({
           </button>
         )}
       </section>
-      {name === "explore" && <ExploreTrendingTopics onOpenSearchQuery={onOpenSearchQuery} />}
+      {name === "explore" && <>
+        <ReaderLink className="surface-action" href="/video-feed">Watch videos</ReaderLink>
+        <ExploreTrendingTopics onOpenSearchQuery={onOpenSearchQuery} />
+      </>}
       {name === "feeds" && (
         <>
           <section className="bsky-list-section" aria-label="Your feeds">
@@ -4028,6 +4088,26 @@ function SurfaceView({
   );
 }
 
+function NotificationSettings() {
+  const [mentions, setMentions] = useState(() => safeLocalStorageGet("bigbsky:mentions-first") === "true");
+  return (
+    <article className="settings-panel">
+      <span>Inbox</span>
+      <h3>Notifications</h3>
+      <SettingsToggle checked={mentions} label="Open on Mentions first" onChange={() => {
+        safeLocalStorageSet("bigbsky:mentions-first", String(!mentions));
+        setMentions(!mentions);
+      }} />
+      <p>Choose the starting tab on this device. Account-wide delivery settings stay on Bluesky.</p>
+      <nav className="reader-tools">
+        <ReaderLink className="post-link" href="/notifications">Inbox</ReaderLink>
+        <ReaderLink className="post-link" href="/notifications/activity">Activity subscriptions</ReaderLink>
+        <a className="post-link" href="https://bsky.app/settings/notifications" target="_blank" rel="noreferrer">Delivery settings</a>
+      </nav>
+    </article>
+  );
+}
+
 function SelfProfileSurface({
   auth,
   pinnedFeedCount,
@@ -4088,11 +4168,11 @@ function SelfProfileSurface({
         <dl>
           <div>
             <dt>Followers</dt>
-            <dd>{auth.followersCount?.toLocaleString() ?? "-"}</dd>
+            <dd><ReaderLink className="post-link" href={`/profile/${auth.did}/followers`}>{auth.followersCount?.toLocaleString() ?? "-"}</ReaderLink></dd>
           </div>
           <div>
             <dt>Following</dt>
-            <dd>{auth.followsCount?.toLocaleString() ?? "-"}</dd>
+            <dd><ReaderLink className="post-link" href={`/profile/${auth.did}/follows`}>{auth.followsCount?.toLocaleString() ?? "-"}</ReaderLink></dd>
           </div>
           <div>
             <dt>Posts</dt>

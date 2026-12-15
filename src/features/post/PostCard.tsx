@@ -33,6 +33,7 @@ import { postBskyUrl, safeHttpUrl, postPath, profilePath, handleInternalLinkClic
 import { isSensitiveLabel, moderationLabelText, sensitiveMediaValues } from "../../lib/moderation";
 import { displayName } from "../../sources";
 import { AuthorName } from "../common/AuthorName";
+import { ReaderLink } from "../common/ReaderLink";
 import { Avatar } from "../common/Avatar";
 import { MediaHiddenButton, SensitiveMediaGate } from "../common/MediaGate";
 import { ShowMediaContext, useMediaReveal } from "../common/useMediaReveal";
@@ -390,9 +391,9 @@ export function PostActionBar({
         <button type="button" onClick={() => onOpenPost?.(post)} aria-label={commentTitle} title={commentTitle}>
           <MessageCircle size={16} /> {displayedCommentCount}
         </button>
-        <span>
+        <ReaderLink href={postPath(post) + "/reposted-by"} aria-label={`Reposted by ${post.repostCount ?? 0} accounts`}>
           <Repeat2 size={16} /> {post.repostCount ?? 0}
-        </span>
+        </ReaderLink>
         {likeCtx?.canLike && likeView ? (
           <button
             type="button"
@@ -401,13 +402,14 @@ export function PostActionBar({
             aria-label={likeView.liked ? "Unlike post" : "Like post"}
             title={likeView.liked ? "Unlike" : "Like"}
           >
-            <Heart size={16} /> {likeView.count}
+            <Heart size={16} />
           </button>
         ) : (
-          <span>
-            <Heart size={16} /> {post.likeCount ?? 0}
-          </span>
+          <Heart size={16} />
         )}
+        <ReaderLink className="like-count" href={postPath(post) + "/liked-by"} aria-label={`Liked by ${likeView?.count ?? post.likeCount ?? 0} accounts`}>
+          {likeView?.count ?? post.likeCount ?? 0}
+        </ReaderLink>
         {bookmarkCtx?.canBookmark && bookmarkView ? (
           <button
             className={bookmarkView.error ? "bookmark-error" : bookmarkView.bookmarked ? "bookmarked" : ""}
@@ -479,6 +481,7 @@ export function PostActionBar({
             <MoreHorizontal size={16} />
           </summary>
           <div>
+            <ReaderLink href={postPath(post) + "/quotes"}>View quotes ({post.quoteCount ?? 0})</ReaderLink>
             <a href={postBskyUrl(post)} target="_blank" rel="noreferrer" onClick={() => setMoreMenuOpen(false)}>
               Open on Bluesky
             </a>

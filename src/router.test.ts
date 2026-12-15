@@ -54,15 +54,32 @@ describe("getRouteState", () => {
 
   it("maps bookmarks and searches to their equivalent reader surfaces", () => {
     expect(getRouteState("/saved")).toEqual({ kind: "surface", name: "bookmarks" });
-    expect(getRouteState("/hashtag/caf%C3%A9")).toEqual({ kind: "search", query: "#café" });
-    expect(getRouteState("/topic/books")).toEqual({ kind: "search", query: "books" });
+    expect(getRouteState("/hashtag/caf%C3%A9")).toMatchObject({ reader: { kind: "hashtag", term: "café" } });
+    expect(getRouteState("/topic/books")).toMatchObject({ reader: { kind: "topic", term: "books" } });
     withSearch("?q=hi", () => {
-      expect(getRouteState("/profile/a.test/search")).toEqual({ kind: "search", query: "from:a.test hi" });
+      expect(getRouteState("/profile/a.test/search")).toMatchObject({ reader: { kind: "author-search", actor: "a.test", term: "hi" } });
     });
   });
 
-  it("does not silently substitute the parent profile or post for unsupported subpages", () => {
-    for (const path of ["/profile/a.test/post/1/liked-by", "/profile/a.test/follows", "/messages/thread", "/starter-pack/a.test/abc"]) {
+  it.each([
+    ["/profile/a.test/post/1/liked-by", "liked-by"], ["/profile/a.test/post/1/reposted-by", "reposted-by"],
+    ["/profile/a.test/post/1/quotes", "quotes"], ["/profile/a.test/feed/1/liked-by", "feed-likes"],
+    ["/profile/a.test/labeler/liked-by", "labeler-likes"], ["/profile/a.test/follows", "follows"],
+    ["/profile/a.test/followers", "followers"], ["/profile/a.test/known-followers", "known-followers"],
+    ["/starter-pack/a.test/abc", "pack"], ["/starter-pack-short/abc", "short-pack"],
+    ["/start/a.test/abc", "pack"], ["/notifications/activity", "activity"],
+  ])("opens %s as a native reader", (path, kind) => {
+    expect(getRouteState(path)).toMatchObject({ kind: "surface", reader: { kind } });
+  });
+
+  it("retains the video feed, notification settings and message destinations", () => {
+    expect(getRouteState("/video-feed")).toMatchObject({ kind: "feed", uri: expect.stringContaining("/thevids") });
+    expect(getRouteState("/settings/notifications")).toEqual({ kind: "surface", name: "settings" });
+    expect(getRouteState("/messages/thread")).toEqual({ kind: "surface", name: "chat" });
+  });
+
+  it("does not silently substitute a parent page for unsupported subpages", () => {
+    for (const path of ["/profile/a.test/post/1/edit-history", "/starter-pack/edit/abc", "/settings/app-passwords"]) {
       expect(getRouteState(path)).toEqual({ kind: "surface", name: "bluesky" });
     }
   });
