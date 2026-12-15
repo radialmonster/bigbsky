@@ -14,6 +14,8 @@ lives in GitHub issues; link the number where one exists.
 
 ## Done
 
+- [x] [#57](https://github.com/radialmonster/bigbsky/issues/57) Show **Subscribed** on saved feeds and link to feed management. Verified the existing pinned Artists: Trending entry after reload. Both live OAuth entry points reached Bluesky without submitting a new account or changing subscriptions.
+
 - [x] [#55](https://github.com/radialmonster/bigbsky/issues/55) Verified two live starter pack short links, signed-in video, Followers you know and Activity subscriptions. Explain missing permissions and empty lists separately.
 
 - [x] [#52](https://github.com/radialmonster/bigbsky/issues/52) Reserve extra space for visible photos and videos before measurement. Capture the reading position immediately before navigation. Verified mobile header offsets, media and quote sizes, and returning from a post on phone, desktop and ultrawide screens.

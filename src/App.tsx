@@ -1,5 +1,6 @@
 import {
   Bookmark,
+  Check,
   Compass,
   Hash,
   Home,
@@ -548,6 +549,7 @@ export function App() {
   const [subscribedFeeds, setSubscribedFeeds] = useState<FeedSource[]>([]);
   const [feedOrder, setFeedOrder] = useState<string[]>(() => readFeedOrder());
   const [followBusyUri, setFollowBusyUri] = useState<string | null>(null);
+  const [subscriptionsLoadedFor, setSubscriptionsLoadedFor] = useState<string>();
   const subscribeDialog = useRef<HTMLDialogElement>(null);
   const pendingSubscription = useRef<{ uri: string; did: string } | undefined>(undefined);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -963,6 +965,7 @@ export function App() {
 
   useEffect(() => {
     if (!signedInDid) {
+      setSubscriptionsLoadedFor(undefined);
       setSubscribedFeeds([]);
       return;
     }
@@ -994,7 +997,9 @@ export function App() {
         }
       })
       .finally(() => {
-        if (pending && !cancelled) setFollowBusyUri(null);
+        if (cancelled) return;
+        setSubscriptionsLoadedFor(signedInDid);
+        if (pending) setFollowBusyUri(null);
       });
     return () => {
       cancelled = true;
@@ -2307,11 +2312,10 @@ export function App() {
         : isProfileRoute
           ? displayName(profile ?? undefined)
           : feedMetadata?.displayName || activeSource.label;
-  const canFollowActiveFeed =
-    route.kind === "feed" &&
-    !authCheckPending &&
-    isFeedGeneratorUri(activeSource.uri) &&
-    !followedFeedUris.has(activeSource.uri);
+  const showSubscription = route.kind === "feed" && !authCheckPending && isFeedGeneratorUri(activeSource.uri);
+  const checkingSubscription = !!signedInDid && subscriptionsLoadedFor !== signedInDid;
+  const subscribed = !!signedInDid && followedFeedUris.has(activeSource.uri);
+  const canFollowActiveFeed = showSubscription && !checkingSubscription && !subscribed;
   const activeScrollKey =
     route.kind === "profile" && profileTab !== "feeds" && profileTab !== "lists" && profileTab !== "new-post"
       ? `profile:${route.actor}:${profileFeedFilterForTab(profileTab)}`
@@ -2891,6 +2895,15 @@ export function App() {
       <main className="workspace">
         <header className={mobileHeaderVisible ? "workspace-header" : "workspace-header mobile-hidden"}>
           <h1>{workspaceTitle}</h1>
+          {showSubscription && checkingSubscription && (
+            <Loader2 className="spin workspace-header-follow" size={16} role="status" aria-label="Checking subscription" />
+          )}
+          {showSubscription && !checkingSubscription && subscribed && (
+            <ReaderLink href="/feeds" className="discover-feed-follow following workspace-header-follow"
+              title="Manage in My Feeds" aria-label="Subscribed. Manage in My Feeds">
+              <Check size={14} aria-hidden="true" /> Subscribed
+            </ReaderLink>
+          )}
           {canFollowActiveFeed && (
             <button
               type="button"
