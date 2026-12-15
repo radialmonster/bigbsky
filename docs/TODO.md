@@ -14,7 +14,8 @@ Source: Bluesky/atproto news review, 2026-12-14.
 - [x] Pronouns and profile links on profiles
 - [x] Richer link cards for articles, galleries, livestreams
 - [ ] Post search: move to `app.bsky.feed.searchPostsV2`
-- [ ] Upgrade `@atproto/api` (0.16 -> latest) and OAuth client
+- [x] Upgrade `@atproto/api` to 0.34 (2026-12-14; signed-in actions still need an operator check)
+- [ ] Upgrade OAuth client (pinned at 0.4.1 for a disposal bug, see `src/auth.dispose.test.ts`; needs a hand-verified sign-in)
 - [ ] Sync drafts with the official app (`app.bsky.draft.*`; needs a new OAuth permission, so users must re-consent)
 - [ ] Video upload in composer (#30), using the multipart `app.bsky.video.*` upload
 - [x] Docs moved: docs.bsky.app -> bsky.network (update `AGENTS.md`)
