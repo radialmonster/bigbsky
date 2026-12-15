@@ -9,6 +9,7 @@ import {
   MoreHorizontal,
   Quote,
   Repeat2,
+  Reply,
   Share2,
   ShieldAlert,
 } from "lucide-react";
@@ -414,11 +415,13 @@ export function PostActionBar({
             aria-label={bookmarkView.error || (bookmarkView.bookmarked ? "Remove bookmark" : "Bookmark post")}
             title={bookmarkView.error || (bookmarkView.bookmarked ? "Remove bookmark" : "Bookmark post")}
           >
-            <Bookmark size={16} /> {bookmarkView.error || (bookmarkView.bookmarked ? "Bookmarked" : "Bookmark")}
+            <Bookmark size={16} />
+            {bookmarkView.error || <span className="action-label">{bookmarkView.bookmarked ? "Bookmarked" : "Bookmark"}</span>}
           </button>
         ) : null}
         <button type="button" onClick={handleShare} aria-label={shareButtonLabel(shareState)} title="Share post">
-          <Share2 size={16} /> {shareButtonLabel(shareState)}
+          <Share2 size={16} />
+          <span className={shareState === "idle" ? "action-label" : undefined}>{shareButtonLabel(shareState)}</span>
         </button>
         {onReply && (
           <button
@@ -427,8 +430,9 @@ export function PostActionBar({
             onClick={handleReplyClick}
             disabled={!canReply}
             title="Reply to this post"
+            aria-label="Reply"
           >
-            <MessageCircle size={16} /> Reply
+            <Reply size={16} /> <span className="action-label">Reply</span>
           </button>
         )}
         {onQuote && (
@@ -437,14 +441,15 @@ export function PostActionBar({
             className={quoteActive ? "active" : ""}
             onClick={() => onQuote(post)}
             title="Quote this post"
+            aria-label="Quote"
           >
-            <Quote size={16} /> Quote
+            <Quote size={16} /> <span className="action-label">Quote</span>
           </button>
         )}
         {localLists.length > 0 && (
           <details className="post-list-menu">
-            <summary title="Add post to local lists">
-              <List size={16} /> Lists
+            <summary title="Add post to local lists" aria-label="Lists">
+              <List size={16} /> <span className="action-label">Lists</span>
             </summary>
             <div>
               {localLists.map((list) => {

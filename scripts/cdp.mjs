@@ -1,5 +1,6 @@
 // Minimal Chrome DevTools Protocol client (no deps; uses Node's global WebSocket).
 // Usage:
+//   node scripts/cdp.mjs check-feed-layout
 //   node scripts/cdp.mjs eval "document.title"
 //   node scripts/cdp.mjs resize 390x844
 //   node scripts/cdp.mjs screenshot out.png
@@ -91,6 +92,23 @@ async function setViewport(c, target, width, height) {
 }
 
 const [, , cmd, arg, arg2] = process.argv;
+if (cmd === "check-feed-layout") {
+  // Use an isolated blank tab so the check needs neither a session nor live feed data.
+  const { checkFeedLayout } = await import("./check-feed-layout.mjs");
+  const tab = await (await fetch(`${HOST}/json/new?about:blank`, { method: "PUT" })).json();
+  try {
+    const client = await connect(tab.webSocketDebuggerUrl);
+    try {
+      await checkFeedLayout(client);
+    } finally {
+      client.close();
+    }
+  } finally {
+    await fetch(`${HOST}/json/close/${tab.id}`);
+  }
+  process.exit(0);
+}
+
 const target = await pickPageTarget();
 const c = await connect(target.webSocketDebuggerUrl);
 
