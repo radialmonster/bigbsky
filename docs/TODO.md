@@ -7,7 +7,6 @@ lives in GitHub issues; link the number where one exists.
 
 - [ ] [#57](https://github.com/radialmonster/bigbsky/issues/57) With a test account, complete both sign-in and registration from **Subscribe**. Confirm each returns to the selected feed, saves it once in My Feeds and keeps it there after reload.
 - [ ] [#55](https://github.com/radialmonster/bigbsky/issues/55) Verify known followers, activity subscriptions and video while signed in. Check a real starter pack short link.
-- [ ] [#52](https://github.com/radialmonster/bigbsky/issues/52) Finish checking mobile header offsets, estimated row heights, scroll restoration, minimum media sizes and quoted post layouts.
 
 ## Check back
 
@@ -15,6 +14,8 @@ lives in GitHub issues; link the number where one exists.
 - [ ] Has Bluesky enabled post editing? Then switch ours on
 
 ## Done
+
+- [x] [#52](https://github.com/radialmonster/bigbsky/issues/52) Reserve extra space for visible photos and videos before measurement. Capture the reading position immediately before navigation. Verified mobile header offsets, media and quote sizes, and returning from a post on phone, desktop and ultrawide screens.
 
 - [x] Add **Subscribe** to public feed headers and carry the chosen feed through Bluesky sign-in or registration (#57). Verified the live dialog at 390px and 1920px. Tested the return and save with a simulated account.
 - [x] Render only nearby feed rows on mobile and preserve the reading position as post heights change (#56). A 10,000-post test kept 11–16 rows mounted on mobile and desktop. Loaded post data still grows with pagination.

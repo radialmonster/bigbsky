@@ -30,12 +30,12 @@ const makePost = (uri: string): FeedPost => ({
 const makeItems = (count: number): FeedItem[] =>
   Array.from({ length: count }, (_, index) => ({ post: makePost(`at://did:plc:author/app.bsky.feed.post/${index}`) }));
 
-const renderList = (items: FeedItem[], onRenderedRowsChange = vi.fn()) => {
+const renderList = (items: FeedItem[], onRenderedRowsChange = vi.fn(), showMedia = true) => {
   const scrollContainer = document.createElement("div");
   const containerRef = { current: scrollContainer };
   const view = render(
     <ShowNsfwContext.Provider value={false}>
-      <ShowMediaContext.Provider value={true}>
+      <ShowMediaContext.Provider value={showMedia}>
         <DensityContext.Provider value="compact">
           <VirtualPostList
             containerRef={containerRef as React.RefObject<HTMLDivElement | null>}
@@ -141,6 +141,22 @@ describe("Home thread completion", () => {
 });
 
 describe("VirtualPostList", () => {
+  it("reserves extra space only for unseen media that will be displayed", () => {
+    const items = makeItems(60);
+    const spacer = (show: boolean) => {
+      const view = renderList(items, vi.fn(), show);
+      const height = parseFloat(view.container.querySelector<HTMLElement>(".virtual-spacer")!.style.height);
+      view.unmount();
+      return height;
+    };
+    const baseline = spacer(true);
+    items[59].post.embed = { images: [{ thumb: "photo.jpg" }] };
+    expect(spacer(false)).toBe(baseline);
+    expect(spacer(true)).toBe(baseline + 540 - 112);
+    items[59].post.embed = { images: [null] };
+    expect(spacer(true)).toBe(baseline);
+  });
+
   it("exposes loaded and rendered row counts on the list root", () => {
     const items = makeItems(5);
     const { container } = renderList(items);

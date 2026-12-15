@@ -41,5 +41,31 @@ export async function checkFeedLayout(client) {
       assert.ok(row.aligned && !row.overflow, context);
     }
   }
-  console.log("Feed layout passed for 18 combinations of panel width, density and embed type.");
+  for (const width of [390, 1600, 3440]) {
+    const height = width === 390 ? 844 : 1080;
+    await client.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+    const metrics = await evaluate(`(() => {
+      document.body.innerHTML = '<div class="timeline comfortable"><article class="post-card has-media">' +
+        '<div class="image-grid count-1"><img></div><div class="quote-card">' +
+        '<div class="image-grid quote-images count-1"><img></div>' +
+        '<div class="link-card quote-link-card"><a><img><strong>Example</strong></a></div>' +
+        '<div class="video-card quote-video-card"></div></div></article></div>' +
+        '<div class="timeline media"><article class="post-card has-media"><div class="image-grid count-1"><img></div></article></div>';
+      const css = selector => getComputedStyle(document.querySelector(selector));
+      return {
+        min: [".comfortable .image-grid img", ".quote-images img", ".quote-link-card", ".quote-video-card", ".media img"]
+          .map(selector => parseFloat(css(selector).minHeight)),
+        columns: css(".quote-link-card > a").gridTemplateColumns.split(" "),
+        overflow: [...document.querySelectorAll(".post-card,.quote-card,.quote-link-card")]
+          .some(el => el.scrollWidth > el.clientWidth)
+      };
+    })()`);
+    const context = JSON.stringify({ width, metrics });
+    assert.deepEqual(metrics.min.slice(0, 4), [120, 84, 86, 140], context);
+    assert.ok(Math.abs(metrics.min[4] - Math.min(height * 0.46, 420)) < 0.1, context);
+    assert.equal(metrics.columns.length, width === 390 ? 1 : 2, context);
+    if (width !== 390) assert.equal(metrics.columns[0], "112px", context);
+    assert.equal(metrics.overflow, false, context);
+  }
+  console.log("Feed layout passed for 18 card combinations and 3 media and quote layouts.");
 }

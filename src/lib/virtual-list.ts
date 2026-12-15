@@ -9,7 +9,10 @@
 // Density-aware estimated height for an unmeasured row. These are deliberately
 // distinct per density mode: media rows reserve a tall media frame, compact
 // rows stay short, comfortable rows sit in between.
-export function estimateRowHeight(density: "comfortable" | "compact" | "media"): number {
+export function estimateRowHeight(density: "comfortable" | "compact" | "media", visibleMedia = false): number {
+  // Cold layout only. Sampled photo/video rows are much taller than plain text,
+  // even in Compact where the attachment may sit beside the caption.
+  if (visibleMedia) return density === "compact" ? 540 : density === "media" ? 640 : 680;
   return density === "compact" ? 112 : density === "media" ? 360 : 260;
 }
 

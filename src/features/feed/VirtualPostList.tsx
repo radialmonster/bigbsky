@@ -15,7 +15,7 @@ import {
 import { buildThreadedFeedRows, feedRowKey, feedRowPost, isThreadedFeedItem } from "../../lib/threads";
 import { computeRowOffsets, estimateRowHeight, findRowIndexByOffset, isAboveViewport, overscanPixelsFor, totalRowHeight } from "../../lib/virtual-list";
 import { PostComposer } from "../composer/PostComposer";
-import { ShowNsfwContext } from "../common/useMediaReveal";
+import { ShowMediaContext, ShowNsfwContext } from "../common/useMediaReveal";
 import type { LocalList } from "../lists/ListsSurface";
 import { PostCard } from "../post/PostCard";
 import type { ImageViewerState } from "../post/ImageViewer";
@@ -83,6 +83,22 @@ export function VirtualPostList({
   const rows = useMemo(() => buildThreadedFeedRows(items), [items]);
   const defaultRowHeight = estimateRowHeight(density);
   const overscanPixels = overscanPixelsFor(defaultRowHeight);
+  const showMedia = useContext(ShowMediaContext);
+  // Inspect embeds once per feed update, never on scroll or each measurement.
+  const estimates = useMemo(() => {
+    const heights = new Map<string, number>();
+    if (showMedia) {
+      for (const row of rows) {
+        try {
+          if (postHasVisualMedia(feedRowPost(row))) heights.set(feedRowKey(row), estimateRowHeight(density, true));
+        } catch {
+          // Malformed embeds still belong to the per-row error boundary.
+        }
+      }
+    }
+    return heights;
+  }, [density, rows, showMedia]);
+  const estimate = useCallback((key: string) => estimates.get(key) ?? defaultRowHeight, [estimates, defaultRowHeight]);
   const listRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(720);
@@ -96,13 +112,17 @@ export function VirtualPostList({
   rowHeightsRef.current = rowHeights;
   const { activeReplyParentUri, activeQuoteUri, toggleReplyFor, toggleQuoteFor, closeReply, closeQuote } = useComposerTargets();
   const canReply = !!currentDid;
+  const heightOf = useCallback((row: (typeof rows)[number]) => {
+    const key = feedRowKey(row);
+    return rowHeights[key] ?? estimate(key);
+  }, [estimate, rowHeights]);
   const rowOffsets = useMemo(
-    () => computeRowOffsets(rows, (row) => rowHeights[feedRowKey(row)], defaultRowHeight),
-    [defaultRowHeight, rowHeights, rows],
+    () => computeRowOffsets(rows, heightOf, defaultRowHeight),
+    [defaultRowHeight, heightOf, rows],
   );
   const totalHeight = useMemo(
-    () => totalRowHeight(rows, (row) => rowHeights[feedRowKey(row)], defaultRowHeight),
-    [defaultRowHeight, rowHeights, rows],
+    () => totalRowHeight(rows, heightOf, defaultRowHeight),
+    [defaultRowHeight, heightOf, rows],
   );
   const findRowIndex = useCallback((targetOffset: number) => findRowIndexByOffset(rowOffsets, targetOffset), [rowOffsets]);
   const startIndex = rows.length > 0 ? findRowIndex(Math.max(0, scrollTop - overscanPixels)) : 0;
@@ -111,7 +131,7 @@ export function VirtualPostList({
   useHomeThreads(rows, startIndex, endIndex, mediaOnly ? undefined : onThreadParts);
   const visibleItems = endIndex >= startIndex ? rows.slice(startIndex, endIndex + 1) : [];
   const topSpacerHeight = rowOffsets[startIndex] ?? 0;
-  const renderedHeight = visibleItems.reduce((total, row) => total + (rowHeights[feedRowKey(row)] ?? defaultRowHeight), 0);
+  const renderedHeight = visibleItems.reduce((total, row) => total + heightOf(row), 0);
   const bottomSpacerHeight = Math.max(0, totalHeight - topSpacerHeight - renderedHeight);
 
   useEffect(() => {
@@ -258,7 +278,7 @@ export function VirtualPostList({
   // down and re-create a ResizeObserver for every visible row on every scroll.
   const handleRowMeasured = useCallback(
     (rowKey: string, height: number) => {
-      const previousHeight = rowHeightsRef.current[rowKey] ?? defaultRowHeight;
+      const previousHeight = rowHeightsRef.current[rowKey] ?? estimate(rowKey);
       if (previousHeight === height) {
         return;
       }
@@ -282,10 +302,10 @@ export function VirtualPostList({
       // diffs against this height before the state commit lands.
       rowHeightsRef.current = { ...rowHeightsRef.current, [rowKey]: height };
       setRowHeights((current) =>
-        (current[rowKey] ?? defaultRowHeight) === height ? current : { ...current, [rowKey]: height },
+        (current[rowKey] ?? estimate(rowKey)) === height ? current : { ...current, [rowKey]: height },
       );
     },
-    [containerRef, defaultRowHeight],
+    [containerRef, estimate],
   );
 
   return (

@@ -2015,7 +2015,9 @@ export function App() {
   // consumers listing it in dependency arrays — e.g. handleDeletePost below and
   // the DeletePostContext memo — don't invalidate on every render, which would
   // re-render every PostCard.
+  const captureBeforeNavigation = useRef<(() => void) | null>(null);
   const navigate = useCallback((nextRoute: RouteState, path = "/") => {
+    captureBeforeNavigation.current?.();
     window.history.pushState(null, "", path);
     setRoute(nextRoute);
   }, []);
@@ -2436,6 +2438,13 @@ export function App() {
         scrollAnchorCache.delete(activeScrollKey);
       }
     };
+    // An image can finish loading or a thread expand after the last scroll
+    // event. Take a final live snapshot before React detaches the timeline.
+    captureBeforeNavigation.current = () => {
+      if (!timeline.isConnected || !timeline.querySelector("[data-post-uri]")) return;
+      scrollCache.set(activeScrollKey, readScrollOffset(timeline));
+      captureAnchor();
+    };
     const persistScroll = () => {
       rememberScroll();
       // Flush any deferred anchor scan synchronously while the timeline is
@@ -2457,6 +2466,7 @@ export function App() {
       if (anchorFrame !== null) {
         cancelAnimationFrame(anchorFrame);
       }
+      captureBeforeNavigation.current = null;
       timeline.removeEventListener("scroll", rememberScroll);
       window.removeEventListener("scroll", rememberScroll);
       window.removeEventListener("pagehide", persistScroll);
