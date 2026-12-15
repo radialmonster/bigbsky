@@ -458,7 +458,7 @@ export function PostComposer({
   imagesRef.current = images;
   // A quote post can be text-less (the quoted record is itself the content), so
   // the quote counts as content for enabling the publish button.
-  const [video, setVideo] = useState<{ file: File; url: string; alt: string } | null>(null);
+  const [video, setVideo] = useState<{ file: File; url: string; alt: string; aspectRatio?: { width: number; height: number } } | null>(null);
   const videoInputRef = useRef<HTMLInputElement | null>(null);
   useEffect(() => () => {
     if (video?.url) URL.revokeObjectURL(video.url);
@@ -615,7 +615,7 @@ export function PostComposer({
     setPostError(null);
     try {
       const composerImages = images.map((image) => ({ file: image.file, alt: image.alt }));
-      const composerVideo = video ? { video: { file: video.file, alt: video.alt } } : {};
+      const composerVideo = video ? { video: { file: video.file, alt: video.alt, aspectRatio: video.aspectRatio } } : {};
       if (isReply && replyTo) {
         await publishPost({
           text: draftText.trim(),
@@ -706,7 +706,15 @@ export function PostComposer({
 
   const videoPreview = video ? (
     <div className="composer-video" aria-label="Attached video">
-      <video src={video.url} controls muted />
+      <video
+        src={video.url}
+        controls
+        muted
+        onLoadedMetadata={(event) => {
+          const { videoWidth: width, videoHeight: height } = event.currentTarget;
+          if (width && height) setVideo((current) => current && { ...current, aspectRatio: { width, height } });
+        }}
+      />
       <input
         className="composer-media-alt"
         type="text"

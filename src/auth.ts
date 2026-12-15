@@ -1075,7 +1075,7 @@ async function buildImageEmbed(
   };
 }
 
-export type ComposerVideo = { file: Blob; alt: string };
+export type ComposerVideo = { file: Blob; alt: string; aspectRatio?: { width: number; height: number } };
 
 // Videos go through Bluesky's processing service, authorised by a short-lived
 // token the account's own PDS issues for uploadBlob.
@@ -1083,7 +1083,8 @@ async function buildVideoEmbed(session: OAuthSession, video: ComposerVideo): Pro
   const { Agent } = await import("@atproto/api");
   const agent = new Agent(session);
   const info = await session.getTokenInfo(false);
-  const aspectRatio = await getVideoAspectRatio(video.file);
+  // The composer's preview player normally supplies this.
+  const aspectRatio = video.aspectRatio ?? (await getVideoAspectRatio(video.file));
   let token: string;
   try {
     const response = await agent.com.atproto.server.getServiceAuth({
