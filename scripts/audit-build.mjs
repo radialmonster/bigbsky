@@ -53,6 +53,7 @@ function requireFile(path) {
 
 requireFile("index.html");
 requireFile("_redirects");
+requireFile("404.html");
 requireFile("oauth-client-metadata.json");
 requireFile("sw.js");
 requireFile("icon.svg");
@@ -60,8 +61,13 @@ requireFile("site.webmanifest");
 
 if (existsSync(join(root, "_redirects"))) {
   const redirects = readFileSync(join(root, "_redirects"), "utf8");
-  if (!redirects.split(/\r?\n/).some((line) => line.trim() === "/* /index.html 200")) {
-    failures.push("_redirects:missing-spa-fallback");
+  const lines = redirects.split(/\r?\n/).map((line) => line.trim());
+  if (!lines.includes("/profile/* /index.html 200") || !lines.includes("/oauth/callback /index.html 200")) {
+    failures.push("_redirects:missing-spa-routes");
+  }
+  // A catch-all answers missing assets with HTML, which then gets cached as the script.
+  if (lines.some((line) => line.startsWith("/* "))) {
+    failures.push("_redirects:catch-all");
   }
 }
 
