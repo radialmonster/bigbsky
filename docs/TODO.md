@@ -21,8 +21,8 @@ Source: Bluesky/atproto news review, 2026-12-14.
 
 ## Check back
 
-- [ ] 2026-12-15: bot traffic still low in Cloudflare after the challenge rule
-- [ ] 2026-12-15: a visit from mobile data shows up in Web Analytics
+- [x] 2026-12-15 (02:00 UTC): requests fell from about 11,000 an hour to 400-650 after the challenge rule, over the first 3 hours
+- [ ] A visit from a phone on mobile data shows up in Web Analytics (none recorded yet; the router ad blocker hides visits from this network)
 - [ ] Has Bluesky enabled post editing? Then switch ours on
 
 ## Done
