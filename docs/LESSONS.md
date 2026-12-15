@@ -45,5 +45,3 @@ Reusable knowledge for future sessions. NOT a changelog: no per-session history,
 
 ## Markdown safety
 - Backticks in double-quoted PowerShell strings corrupt GitHub/PLAN.md bodies; non-ASCII (em-dashes, arrows, ellipses) mangles through the PowerShell console. See nextsessionprompt.md "GITHUB MARKDOWN SAFETY ON POWERSHELL" for the full rules (single-quoted here-strings, body-file, Node round-trip for edits).
-
-- Never restore the `/* /index.html 200` catch-all in `public/_redirects`. During a deploy a new `/assets/` file can be briefly missing; the catch-all answered with HTML, `_headers` marked it immutable for a year, and the site failed to start for new visitors (2026-12-14, fixed by purging the Cloudflare cache). New app routes must be added to `_redirects`.
