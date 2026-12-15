@@ -2882,6 +2882,18 @@ button.surface-action {
 }
 
 /* Outranks the muted, block-level `span` rules in post and quote headers. */
+.post-editor textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+.post-editor div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .profile-detail-links {
   display: flex;
   flex-wrap: wrap;

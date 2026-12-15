@@ -1,3 +1,4 @@
+import { EDIT_MIN_ACCOUNT_AGE_MS } from "./lib/postEditing";
 import type { BrowserOAuthClient, OAuthSession } from "@atproto/oauth-client-browser";
 import type { AuthorFeedFilter, FeedResponse, ListView, Profile, SearchPostsResponse, ThreadNode } from "./api";
 // Static import: api.ts is already in the main chunk (App.tsx imports it
@@ -1093,6 +1094,50 @@ export async function deletePost(postUri: string): Promise<void> {
     throw new Error("Invalid post record.");
   }
   await agent.com.atproto.repo.deleteRecord({ repo, collection: "app.bsky.feed.post", rkey });
+}
+
+// Edit the text of one of the signed-in user's own posts. Bluesky accepts only
+// one edit, within a few minutes of posting, from accounts at least a week old.
+// Resolves once the AppView shows the new version.
+export async function editPost(post: { uri: string; cid: string }, text: string): Promise<PostRef> {
+  const session = await ensureSession();
+  if (!session) {
+    throw new Error("Sign in to edit posts.");
+  }
+  const { Agent, RichText } = await import("@atproto/api");
+  const agent = new Agent(session);
+  const repo = agent.did;
+  const rkey = post.uri.split("/").pop();
+  if (!repo || !rkey || !post.uri.startsWith(`at://${repo}/app.bsky.feed.post/`)) {
+    throw new Error("Invalid post record.");
+  }
+  // Check before writing: the PDS would save an edit the AppView then ignores.
+  const profile = await agent.app.bsky.actor.getProfile({ actor: repo });
+  if (!(Date.now() - Date.parse(profile.data.createdAt ?? "") >= EDIT_MIN_ACCOUNT_AGE_MS)) {
+    throw new Error("Accounts must be at least a week old to edit posts.");
+  }
+  const collection = "app.bsky.feed.post";
+  const current = await agent.com.atproto.repo.getRecord({ repo, collection, rkey });
+  if (current.data.cid !== post.cid) {
+    throw new Error("This post changed since you opened it. Reload and try again.");
+  }
+  const richText = new RichText({ text });
+  await richText.detectFacets(agent);
+  const record: Record<string, unknown> = { ...current.data.value, text: richText.text };
+  if (richText.facets?.length) {
+    record.facets = richText.facets;
+  } else {
+    delete record.facets;
+  }
+  const saved = await agent.com.atproto.repo.putRecord({ repo, collection, rkey, record, swapRecord: post.cid });
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    const view = await agent.app.bsky.feed.getPosts({ uris: [post.uri] });
+    if (view.data.posts[0]?.cid === saved.data.cid) {
+      return { uri: saved.data.uri, cid: saved.data.cid };
+    }
+  }
+  throw new Error("Your edit was saved, but Bluesky is not showing it yet. It may not have been accepted.");
 }
 
 // Publish an ordered thread: each post after the first replies to the previous

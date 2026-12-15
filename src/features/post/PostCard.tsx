@@ -23,6 +23,9 @@ import {
   getUnknownEmbedType,
   getVideoEmbed,
 } from "../../api";
+import { editPost } from "../../auth";
+import { canEditPost, POST_EDITING_ENABLED } from "../../lib/postEditing";
+import { PostEditor } from "./PostEditor";
 import { formatPostTime, postSortAt } from "../../lib/time";
 import { threadMarkerMatch } from "../../lib/threads";
 import { postBskyUrl, safeHttpUrl, postPath, profilePath, handleInternalLinkClick } from "../../lib/url";
@@ -347,7 +350,9 @@ export function PostActionBar({
   onToggleListPost,
   canDeletePost = false,
   canBlockAuthor = false,
+  onEdit,
 }: {
+  onEdit?: () => void;
   post: FeedPost;
   commentCount?: number;
   commentTitle?: string;
@@ -471,6 +476,17 @@ export function PostActionBar({
             <a href={postBskyUrl(post)} target="_blank" rel="noreferrer" onClick={() => setMoreMenuOpen(false)}>
               Open on Bluesky
             </a>
+            {onEdit && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreMenuOpen(false);
+                  onEdit();
+                }}
+              >
+                Edit post
+              </button>
+            )}
             {canDeletePost && (
               <button
                 type="button"
@@ -582,7 +598,10 @@ export function PostCard({
   forceFullCard?: boolean;
   onToggleListPost?: (listId: string, post: FeedPost) => void;
 }) {
-  const post = item.post;
+  const [isEditing, setIsEditing] = useState(false);
+  // Holds the saved edit until the next refetch brings it back from the server.
+  const [edited, setEdited] = useState<{ cid: string; post: FeedPost } | null>(null);
+  const post = edited && edited.cid === item.post.cid ? edited.post : item.post;
   const onOpenTag = useContext(TagSearchContext);
   const showMedia = useContext(ShowMediaContext);
   const density = useContext(DensityContext);
@@ -666,7 +685,19 @@ export function PostCard({
           <span>{moderationNotes.join(", ")}</span>
         </div>
       )}
-      {text ? (
+      {isEditing ? (
+        <PostEditor
+          initialText={post.record.text || ""}
+          onClose={() => setIsEditing(false)}
+          onSave={async (next) => {
+            const ref = await editPost(post, next);
+            setEdited({
+              cid: item.post.cid,
+              post: { ...post, cid: ref.cid, editedAt: new Date().toISOString(), record: { ...post.record, text: next, facets: undefined } },
+            });
+          }}
+        />
+      ) : text ? (
         <p className={postTextClass(text)}>
           {renderRichText(post.record.facets?.length ? post.record.text || "" : text, post.record.facets, onOpenProfile, onOpenTag)}
         </p>
@@ -690,6 +721,7 @@ export function PostCard({
         onToggleListPost={onToggleListPost}
         canDeletePost={canDeletePost}
         canBlockAuthor={canBlockAuthor}
+        onEdit={POST_EDITING_ENABLED && canEditPost(post, currentDid) ? () => setIsEditing(true) : undefined}
       />
     </article>
   );
