@@ -2881,7 +2881,8 @@ button.surface-action {
   text-decoration: none;
 }
 
-.verified-badge {
+/* Outranks the muted, block-level `span` rules in post and quote headers. */
+strong > span.verified-badge.verified-badge {
   display: inline-flex;
   margin-left: 0.25em;
   vertical-align: -0.125em;
