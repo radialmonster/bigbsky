@@ -353,7 +353,14 @@ export function MeasuredPostRow({
       return undefined;
     }
 
-    const measure = () => onMeasured(rowKey, Math.ceil(row.getBoundingClientRect().height));
+    const measure = () => {
+      // A row leaving the virtualized window can report once more after it is
+      // detached, as 0px tall. Storing that would collapse every offset below it.
+      const height = Math.ceil(row.getBoundingClientRect().height);
+      if (row.isConnected && height > 0) {
+        onMeasured(rowKey, height);
+      }
+    };
     measure();
     const observer = "ResizeObserver" in window ? new ResizeObserver(measure) : null;
     observer?.observe(row);
