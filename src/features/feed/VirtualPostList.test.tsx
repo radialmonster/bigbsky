@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { render, waitFor } from "@testing-library/react";
+import { fireEvent, render, waitFor } from "@testing-library/react";
 import { getPostThreadByUriAuthed } from "../../auth";
 import { appendMissingPosts } from "../../lib/loaders";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -150,6 +150,30 @@ describe("VirtualPostList", () => {
     const rendered = Number(list.getAttribute("data-rendered-rows"));
     expect(rendered).toBeGreaterThan(0);
     expect(rendered).toBeLessThanOrEqual(5);
+  });
+
+  it("windows a document-scrolling phone feed even when the timeline is the full list height", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    vi.stubGlobal("scrollTo", vi.fn());
+    try {
+      const { container, scrollContainer } = renderList(makeItems(1000));
+      Object.defineProperty(scrollContainer, "clientHeight", { value: 200000 });
+      const list = container.querySelector<HTMLElement>(".virtual-list")!;
+      let top = 120;
+      list.getBoundingClientRect = () => ({ top } as DOMRect);
+      fireEvent.resize(window);
+      expect(list.querySelectorAll(".virtual-row").length).toBeLessThan(30);
+      top = -90000;
+      fireEvent.scroll(window);
+      await waitFor(() => expect(list.querySelector(".virtual-row")?.getAttribute("data-post-uri")).not.toContain("/0"));
+      expect(list.querySelectorAll(".virtual-row").length).toBeGreaterThan(0);
+      expect(list.querySelectorAll(".virtual-row").length).toBeLessThan(30);
+      top = 120;
+      fireEvent.scroll(window);
+      await waitFor(() => expect(list.querySelector(".virtual-row")?.getAttribute("data-post-uri")).toContain("/0"));
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("reports the rendered row count to the development inspector", () => {

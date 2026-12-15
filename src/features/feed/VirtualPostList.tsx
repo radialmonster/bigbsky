@@ -4,6 +4,7 @@ import { ErrorBoundary } from "../../ErrorBoundary";
 import { postHasVisualMedia } from "../../lib/loaders";
 import { isAdultPost } from "../../lib/moderation";
 import {
+  MOBILE_SCROLL_QUERY,
   armScrollRestore,
   clampScrollTarget, renderedAnchorTarget,
   readScrollOffset,
@@ -82,6 +83,7 @@ export function VirtualPostList({
   const rows = useMemo(() => buildThreadedFeedRows(items), [items]);
   const defaultRowHeight = estimateRowHeight(density);
   const overscanPixels = overscanPixelsFor(defaultRowHeight);
+  const listRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(720);
   const [rowHeights, setRowHeights] = useState<Record<string, number>>({});
@@ -125,18 +127,30 @@ export function VirtualPostList({
       return undefined;
     }
 
+    // On phones the document scrolls and the timeline is as tall as all its
+    // spacers. Measure from the list itself so a profile header or search
+    // toolbar above it doesn't shift the virtual window.
+    const mobile = window.matchMedia?.(MOBILE_SCROLL_QUERY);
     const updateViewport = () => {
-      setScrollTop(container.scrollTop);
-      setViewportHeight(container.clientHeight || 720);
+      const list = listRef.current;
+      if (mobile?.matches && list) {
+        setScrollTop(Math.max(0, -list.getBoundingClientRect().top));
+        setViewportHeight(window.innerHeight);
+      } else {
+        setScrollTop(container.scrollTop);
+        setViewportHeight(container.clientHeight || 720);
+      }
     };
 
     updateViewport();
-    container.addEventListener("scroll", updateViewport, { passive: true });
+    window.addEventListener("scroll", updateViewport, { passive: true, capture: true });
+    window.addEventListener("resize", updateViewport);
     const observer = "ResizeObserver" in window ? new ResizeObserver(updateViewport) : null;
     observer?.observe(container);
 
     return () => {
-      container.removeEventListener("scroll", updateViewport);
+      window.removeEventListener("scroll", updateViewport, true);
+      window.removeEventListener("resize", updateViewport);
       observer?.disconnect();
     };
   }, [containerRef]);
@@ -256,7 +270,11 @@ export function VirtualPostList({
       const rowIndex = anchoredRowsRef.current.findIndex((candidate) => feedRowKey(candidate) === rowKey);
       const rowTop = rowIndex >= 0 ? anchoredRowOffsetsRef.current[rowIndex] ?? 0 : 0;
       const container = containerRef.current;
-      if (container && isAboveViewport(rowTop, previousHeight, container.scrollTop)) {
+      if (container && window.matchMedia?.(MOBILE_SCROLL_QUERY).matches && listRef.current) {
+        if (isAboveViewport(rowTop, previousHeight, -listRef.current.getBoundingClientRect().top)) {
+          scrollOffsetTo(container, readScrollOffset(container) + height - previousHeight, "instant");
+        }
+      } else if (container && isAboveViewport(rowTop, previousHeight, container.scrollTop)) {
         container.scrollTop += height - previousHeight;
       }
 
@@ -272,6 +290,7 @@ export function VirtualPostList({
 
   return (
     <div
+      ref={listRef}
       className="virtual-list"
       data-total-rows={items.length}
       data-rendered-rows={visibleItems.length}

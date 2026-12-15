@@ -27,6 +27,8 @@ Source: Bluesky/atproto news review, 2026-12-14.
 
 ## Done
 
+- [x] Window mobile feed rows against the document viewport and compensate for measured height changes above it (#56).
+
 - [x] Native follower, engagement, discovery, starter pack and activity pages, notification and reader settings links, and single-post scrollbar (#55). Messages still open on Bluesky.
 - [x] Refresh upstream references and point AGENTS.md to bps-website and the moved AT Protocol lexicons.
 
