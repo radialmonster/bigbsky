@@ -15,6 +15,7 @@
 - In-app navigation does not reload the document or request new HTML from Cloudflare.
 - Shared deep links are served by static SPA fallback routing, not a Function.
 - OAuth callback is served by the static SPA fallback and handled browser-side. Status: partial; SDK callback handling is wired in the SPA, with live production callback verification pending.
+- Keep Cloudflare Bot Fight Mode OFF: it challenged Bluesky's authorization server fetching `/oauth-client-metadata.json`, which broke every new sign-in (turned off 2026-12-14). Free-plan WAF rules cannot exempt a path from it. After any security change, check that a sign-in still reaches Bluesky's password page.
 - Cloudflare Web Analytics is on (cookie-free browser beacon; `script-src` in `public/_headers` allows `static.cloudflareinsights.com`). A zone WAF custom rule serves a Managed Challenge to `/profile/*` requests whose user agent contains `X11; Linux x86_64`, added 2026-12-14 against a proxy-rotating crawler.
 - No server-side analytics, logging, redirects, image optimization, URL metadata generation, remote config, feature flags, or health checks are deployed.
 - OAuth client metadata is reachable at its final HTTPS URL. Status: local static asset implemented and verified at `/oauth-client-metadata.json`; production `https://bigbsky.com/oauth-client-metadata.json` verification remains pending after deploy.

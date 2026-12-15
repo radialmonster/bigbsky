@@ -381,6 +381,12 @@ function describeSignInError(error: unknown, input: string): string {
     detail.includes("enotfound") ||
     /\b5\d{2}\b/.test(detail);
 
+  // Bluesky fetches our client metadata from its servers; when the host blocks
+  // that, the fault is ours and no change to the handle or network will help.
+  if (detail.includes("client metadata") || detail.includes("invalid_client_metadata")) {
+    return "BigBsky sign-in is broken at our end: Bluesky could not read this site\u0027s sign-in settings. Please try again later, or report it on GitHub.";
+  }
+
   if (invalidHandle) {
     return `BigBsky couldn't resolve ${whom}. Make sure it's your full Bluesky handle (e.g. name.bsky.social), a DID, or a PDS URL — not an email address.`;
   }

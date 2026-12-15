@@ -28,6 +28,7 @@ Source: Bluesky/atproto news review, 2026-12-14.
 
 ## Done
 
+- [x] 2026-12-14: Turned off Bot Fight Mode, which was blocking sign-in; clearer error for that case
 - [x] 2026-12-14: Cloudflare challenge rule for the profile crawler
 - [x] 2026-12-14: Allow Web Analytics beacon in CSP
 - [x] 2026-12-14: Fix 53 tests failing on Node 26
