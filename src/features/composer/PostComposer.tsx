@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronRight, ChevronUp, Image, Plus, Smile, X } from "lucide-react";
+import { ChevronRight, ChevronUp, Film, Image, Plus, Smile, X } from "lucide-react";
 import { type FeedPost } from "../../api";
 import { MAX_POST_IMAGES, publishPost, publishThread } from "../../auth";
 import {
@@ -10,6 +10,7 @@ import {
   utf8ByteLength,
 } from "../../lib/threads";
 import { safeLocalStorageGet, safeLocalStorageRemove, safeLocalStorageSet } from "../../lib/storage";
+import { VIDEO_TYPES, videoFileProblem } from "../../lib/video";
 import { displayName } from "../../sources";
 import { Avatar } from "../common/Avatar";
 import { useDismissMenu } from "../common/useDismissMenu";
@@ -457,7 +458,21 @@ export function PostComposer({
   imagesRef.current = images;
   // A quote post can be text-less (the quoted record is itself the content), so
   // the quote counts as content for enabling the publish button.
-  const hasContent = draftText.trim().length > 0 || images.length > 0 || isQuote;
+  const [video, setVideo] = useState<{ file: File; url: string; alt: string } | null>(null);
+  const videoInputRef = useRef<HTMLInputElement | null>(null);
+  useEffect(() => () => {
+    if (video?.url) URL.revokeObjectURL(video.url);
+  }, [video?.url]);
+  const hasContent = draftText.trim().length > 0 || images.length > 0 || !!video || isQuote;
+
+  function onVideoSelected(files: FileList | null) {
+    const file = files?.[0];
+    if (videoInputRef.current) videoInputRef.current.value = "";
+    if (!file) return;
+    const problem = videoFileProblem(file);
+    setPostError(problem);
+    if (!problem) setVideo({ file, url: URL.createObjectURL(file), alt: "" });
+  }
   // Collapsed by default to keep the top of the feed clean; expand on click.
   // Start expanded if a local draft is already in progress so it isn't hidden.
   // (Replies render inline and ignore this — they're always expanded.)
@@ -600,12 +615,14 @@ export function PostComposer({
     setPostError(null);
     try {
       const composerImages = images.map((image) => ({ file: image.file, alt: image.alt }));
+      const composerVideo = video ? { video: { file: video.file, alt: video.alt } } : {};
       if (isReply && replyTo) {
         await publishPost({
           text: draftText.trim(),
           reply: { root: replyTo.root, parent: { uri: replyTo.parent.uri, cid: replyTo.parent.cid } },
           ...(postLang ? { langs: [postLang] } : {}),
           ...(composerImages.length > 0 ? { images: composerImages } : {}),
+          ...composerVideo,
         });
       } else if (isQuote && quote) {
         await publishPost({
@@ -613,18 +630,20 @@ export function PostComposer({
           quote: { uri: quote.uri, cid: quote.cid },
           ...(postLang ? { langs: [postLang] } : {}),
           ...(composerImages.length > 0 ? { images: composerImages } : {}),
+          ...composerVideo,
         });
       } else {
         const postTexts = splitTextForThread(draftText);
         const postsToPublish =
           postTexts.length > 0
-            ? postTexts.map((text, index) => ({ text, images: index === 0 ? composerImages : [] }))
-            : [{ text: "", images: composerImages }];
+            ? postTexts.map((text, index) => ({ text, images: index === 0 ? composerImages : [], ...(index === 0 ? composerVideo : {}) }))
+            : [{ text: "", images: composerImages, ...composerVideo }];
         await publishThread(postsToPublish, postLang ? [postLang] : undefined);
       }
       // Posted: revoke the session image URLs and clear the draft.
       images.forEach((image) => URL.revokeObjectURL(image.url));
       setImages([]);
+      setVideo(null);
       if (isReply) {
         setReplyText("");
         safeLocalStorageRemove(replyDraftKey);
@@ -685,6 +704,28 @@ export function PostComposer({
       </div>
     ) : null;
 
+  const videoPreview = video ? (
+    <div className="composer-video" aria-label="Attached video">
+      <video src={video.url} controls muted />
+      <input
+        className="composer-media-alt"
+        type="text"
+        placeholder="Alt text (describe the video)"
+        value={video.alt}
+        maxLength={1000}
+        onChange={(event) => setVideo({ ...video, alt: event.target.value })}
+      />
+      <button type="button" onClick={() => setVideo(null)} disabled={posting}>
+        Remove video
+      </button>
+      {posting && <p role="status">Uploading and processing the video. This can take a few minutes.</p>}
+    </div>
+  ) : null;
+
+  const videoInput = (
+    <input ref={videoInputRef} type="file" accept={VIDEO_TYPES.join(",")} hidden onChange={(event) => onVideoSelected(event.target.files)} />
+  );
+
   const fileInput = (
     <input
       ref={fileInputRef}
@@ -712,9 +753,18 @@ export function PostComposer({
           title="Add image"
           aria-label="Add image"
           onClick={() => fileInputRef.current?.click()}
-          disabled={posting || (isReply && !canReply) || images.length >= MAX_POST_IMAGES}
+          disabled={posting || (isReply && !canReply) || images.length >= MAX_POST_IMAGES || !!video}
         >
           <Image size={20} />
+        </button>
+        <button
+          type="button"
+          title="Add video"
+          aria-label="Add video"
+          onClick={() => videoInputRef.current?.click()}
+          disabled={posting || (isReply && !canReply) || images.length > 0 || !!video}
+        >
+          <Film size={20} />
         </button>
         <EmojiPicker disabled={posting || (isReply && !canReply)} onSelect={insertAtCaret} />
       </div>
@@ -761,7 +811,9 @@ export function PostComposer({
           disabled={!canReply || posting}
         />
         {mediaGrid}
+        {videoPreview}
         {fileInput}
+        {videoInput}
         {errorNode}
         <div className="composer-actions">
           {toolsAndMeta}
@@ -805,7 +857,9 @@ export function PostComposer({
           disabled={posting}
         />
         {mediaGrid}
+        {videoPreview}
         {fileInput}
+        {videoInput}
         {errorNode}
         <div className="composer-actions">
           {toolsAndMeta}
@@ -857,6 +911,7 @@ export function PostComposer({
             onChange={(event) => setText(event.target.value)}
           />
           {mediaGrid}
+          {videoPreview}
           <div className="composer-footer">
             {toolsAndMeta}
             <span className="composer-status">
@@ -872,6 +927,7 @@ export function PostComposer({
         </div>
       </div>
       {fileInput}
+      {videoInput}
       {errorNode}
     </section>
   );

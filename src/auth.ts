@@ -1,5 +1,6 @@
 import { EDIT_MIN_ACCOUNT_AGE_MS } from "./lib/postEditing";
 import { splitTextForThread } from "./lib/threads";
+import { uploadVideoBlob } from "./lib/video";
 import type { BrowserOAuthClient, OAuthSession } from "@atproto/oauth-client-browser";
 import type { AuthorFeedFilter, FeedResponse, ListView, Profile, SearchPostsResponse, ThreadNode } from "./api";
 // Static import: api.ts is already in the main chunk (App.tsx imports it
@@ -1013,7 +1014,7 @@ export type ReplyRef = { root: PostRef; parent: PostRef };
 export type QuoteRef = PostRef;
 // One composer image: the raw blob to upload plus its alt text (empty allowed).
 export type ComposerImage = { file: Blob; alt: string };
-export type ComposerPostInput = { text: string; images?: ComposerImage[] };
+export type ComposerPostInput = { text: string; images?: ComposerImage[]; video?: ComposerVideo };
 
 // Bluesky supports up to 10 authored images via app.bsky.embed.gallery. The
 // older app.bsky.embed.images embed is still capped at 4 by its lexicon, so
@@ -1074,6 +1075,55 @@ async function buildImageEmbed(
   };
 }
 
+export type ComposerVideo = { file: Blob; alt: string };
+
+// Videos go through Bluesky's processing service, authorised by a short-lived
+// token the account's own PDS issues for uploadBlob.
+async function buildVideoEmbed(session: OAuthSession, video: ComposerVideo): Promise<unknown> {
+  const { Agent } = await import("@atproto/api");
+  const agent = new Agent(session);
+  const info = await session.getTokenInfo(false);
+  const aspectRatio = await getVideoAspectRatio(video.file);
+  let token: string;
+  try {
+    const response = await agent.com.atproto.server.getServiceAuth({
+      aud: `did:web:${new URL(info.aud).host}`,
+      lxm: "com.atproto.repo.uploadBlob",
+      exp: Math.floor(Date.now() / 1000) + 30 * 60,
+    });
+    token = response.data.token;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw /scope/i.test(detail) ? new Error("Sign in again to approve video uploads.") : error;
+  }
+  const blob = await uploadVideoBlob(video.file, { did: session.did, token });
+  return {
+    $type: "app.bsky.embed.video",
+    video: blob,
+    ...(video.alt ? { alt: video.alt } : {}),
+    ...(aspectRatio ? { aspectRatio } : {}),
+  };
+}
+
+// Best effort: a browser that cannot decode the file still lets it upload.
+function getVideoAspectRatio(file: Blob): Promise<{ width: number; height: number } | null> {
+  return new Promise((resolve) => {
+    const element = document.createElement("video");
+    const url = URL.createObjectURL(file);
+    const finish = (value: { width: number; height: number } | null) => {
+      clearTimeout(timer);
+      URL.revokeObjectURL(url);
+      resolve(value);
+    };
+    const timer = setTimeout(() => finish(null), 5000);
+    element.preload = "metadata";
+    element.onloadedmetadata = () =>
+      finish(element.videoWidth && element.videoHeight ? { width: element.videoWidth, height: element.videoHeight } : null);
+    element.onerror = () => finish(null);
+    element.src = url;
+  });
+}
+
 // Publish a single post (optionally a reply, optionally quoting another post,
 // optionally with images). Detects rich-text facets (links, @mentions,
 // #hashtags) so they render/click correctly, the same way the reader renders
@@ -1088,6 +1138,7 @@ export async function publishPost(opts: {
   quote?: QuoteRef;
   langs?: string[];
   images?: ComposerImage[];
+  video?: ComposerVideo;
 }): Promise<PostRef> {
   const session = await ensureSession();
   if (!session) {
@@ -1097,7 +1148,8 @@ export async function publishPost(opts: {
   const agent = new Agent(session);
   const richText = new RichText({ text: opts.text });
   await richText.detectFacets(agent);
-  const imageEmbed = await buildImageEmbed(agent as never, opts.images ?? []);
+  // A post carries images or a video, never both.
+  const imageEmbed = opts.video ? await buildVideoEmbed(session, opts.video) : await buildImageEmbed(agent as never, opts.images ?? []);
   let embed: unknown = imageEmbed;
   if (opts.quote) {
     const recordEmbed = { $type: "app.bsky.embed.record", record: opts.quote };
@@ -1184,8 +1236,8 @@ export async function editPost(post: { uri: string; cid: string }, text: string)
 // skipped. Returns the root post's ref. Throws if signed out or nothing to post.
 export async function publishThread(posts: ComposerPostInput[], langs?: string[]): Promise<PostRef> {
   const clean = posts
-    .map((post) => ({ text: post.text.trim(), images: post.images ?? [] }))
-    .filter((post) => post.text.length > 0 || post.images.length > 0);
+    .map((post) => ({ text: post.text.trim(), images: post.images ?? [], video: post.video }))
+    .filter((post) => post.text.length > 0 || post.images.length > 0 || !!post.video);
   if (clean.length === 0) {
     throw new Error("Nothing to post.");
   }
@@ -1196,7 +1248,7 @@ export async function publishThread(posts: ComposerPostInput[], langs?: string[]
     const reply: ReplyRef | undefined = root && parent ? { root, parent } : undefined;
     let ref: PostRef;
     try {
-      ref = await publishPost({ text: post.text, images: post.images, reply, langs });
+      ref = await publishPost({ text: post.text, images: post.images, video: post.video, reply, langs });
     } catch (error) {
       // A thread publishes one record at a time and the network can't be rolled
       // back, so a mid-thread failure leaves the earlier posts live. Surface that

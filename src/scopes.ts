@@ -41,6 +41,11 @@
 //   repo:app.bsky.graph.listitem   add / remove accounts in a list we own
 //   repo:app.bsky.graph.listblock  subscribe / unsubscribe to a block list
 //   blob:image/*                   image attachments on posts
+//   blob:video/*                   video attachments on posts
+//   rpc:com.atproto.repo.uploadBlob?aud=*
+//     lets the account's PDS issue a short-lived token that Bluesky's video
+//     service uses to store the processed video. `aud` is any because the PDS
+//     differs per account.
 //
 // Anything not listed is intentionally delegated to bsky.app (reposts, profile
 // edits, reports, DMs, account/email, handle/identity changes).
