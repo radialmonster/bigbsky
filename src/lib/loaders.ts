@@ -195,14 +195,14 @@ async function mapWithConcurrency<T, R>(
   return results;
 }
 
+export function mayStartSelfThread(item: FeedItem) {
+  const marker = threadMarkerMatch(item.post.record.text || "");
+  // Native threads often have no numbering. Check roots with replies too.
+  return (marker?.index === 1 && marker.total > 1) || (!item.post.record.reply && (item.post.replyCount ?? 0) > 0);
+}
+
 export async function hydrateProfileSelfThreads(items: FeedItem[], signal?: AbortSignal) {
-  const threadRoots = items.filter((item) => {
-    const marker = threadMarkerMatch(item.post.record.text || "");
-    // The non-marker branch optimistically fetches any own top-level post that
-    // has replies (it may be an unmarked self-thread); buildThreadParts below
-    // discards the ones that turn out to have no self-continuation.
-    return (marker?.index === 1 && marker.total > 1) || (!item.post.record.reply && (item.post.replyCount ?? 0) > 0);
-  });
+  const threadRoots = items.filter(mayStartSelfThread);
 
   if (threadRoots.length === 0) {
     return items;
@@ -240,6 +240,18 @@ export async function hydrateProfileSelfThreads(items: FeedItem[], signal?: Abor
   }
 
   return items.flatMap((item) => [item, ...(continuationsByRoot.get(item.post.uri) ?? [])]);
+}
+
+// Prefer the feed's own records (including repost context) when a later page
+// or a background thread lookup contains a post we already have.
+export function appendMissingPosts(items: FeedItem[], additions: FeedItem[]) {
+  const seen = new Set(items.map((item) => item.post.uri));
+  const missing = additions.filter(({ post }) => {
+    if (seen.has(post.uri)) return false;
+    seen.add(post.uri);
+    return true;
+  });
+  return missing.length ? [...items, ...missing] : items;
 }
 
 // ---- Loader factories ----
@@ -323,7 +335,7 @@ export function createFeedLoader(deps: FeedLoaderDeps) {
       }
       setFeedState((current) => {
         const next = {
-          items: cursor ? [...current.items, ...response.feed] : response.feed,
+          items: cursor ? appendMissingPosts(current.items, response.feed) : response.feed,
           cursor: response.cursor,
           status: "ready" as const,
         };

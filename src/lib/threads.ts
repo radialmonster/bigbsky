@@ -80,7 +80,8 @@ export function isThreadedFeedItem(row: FeedRow): row is ThreadedFeedItem {
 }
 
 export function feedRowKey(row: FeedRow) {
-  return isThreadedFeedItem(row) ? `thread:${row.root.post.uri}` : row.post.uri;
+  // Keep the measured row and any open composer mounted as a root expands.
+  return feedRowPost(row).uri;
 }
 
 export function feedRowPost(row: FeedRow) {

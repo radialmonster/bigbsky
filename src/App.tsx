@@ -88,6 +88,7 @@ import {
   emptyActorSearchState,
   emptyFeedSearchState,
   initialDevMetrics,
+  appendMissingPosts,
   hydrateProfileSelfThreads,
 } from "./lib/loaders";
 import {
@@ -1318,6 +1319,21 @@ export function App() {
   // as a feedgen, so it is filtered too.
   const contentLanguageFilterActive =
     route.kind === "feed" && contentLanguages.length > 0 && isFeedGeneratorUri(activeSource.uri);
+
+  const isHomeFeed = route.kind === "feed" &&
+    activeSource.uri === resolveHomeSource(homeSourceId, !!signedInDid || feedWaitingForAuth, subscribedFeeds).uri;
+  const addHomeThreadParts = useCallback((roots: FeedItem[], parts: FeedItem[]) => {
+    const cacheKey = `feed:${activeSource.id}`;
+    setFeedState((current) => {
+      // Reject a late response after switching feeds, refreshing or deleting a root.
+      if (current.status !== "ready" || !roots.every((root) => current.items.includes(root))) return current;
+      const items = appendMissingPosts(current.items, parts);
+      if (items === current.items) return current;
+      const next = { ...current, items };
+      feedCache.set(cacheKey, next);
+      return next;
+    });
+  }, [activeSource.id, feedCache]);
 
   const visibleFeedItems = useMemo(() => {
     if (!contentLanguageFilterActive) {
@@ -3075,6 +3091,7 @@ export function App() {
                 containerRef={timelineRef}
                 density={density}
                 items={visibleFeedItems}
+                onThreadParts={isHomeFeed ? addHomeThreadParts : undefined}
                 mediaOnly={density === "media"}
                 onOpenImage={openImageViewer}
                 onOpenPost={openPost}

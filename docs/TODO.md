@@ -27,6 +27,8 @@ Source: Bluesky/atproto news review, 2026-12-14.
 
 ## Done
 
+- [x] Complete visible author threads on Home without blocking first paint (#53).
+
 - [x] Refine Comfortable, Compact and Media feeds, mobile actions and side panels. Compact splits rich posts based on available feed width (#52).
 
 - [x] 2026-12-14: Turned off Bot Fight Mode, which was blocking sign-in; clearer error for that case

@@ -1,9 +1,17 @@
+import { useState } from "react";
 import { render, waitFor } from "@testing-library/react";
+import { getPostThreadByUriAuthed } from "../../auth";
+import { appendMissingPosts } from "../../lib/loaders";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FeedItem, FeedPost, Profile } from "../../api";
 import { DensityContext } from "../post/PostCardContexts";
 import { ShowMediaContext, ShowNsfwContext } from "../common/useMediaReveal";
 import { MeasuredPostRow, VirtualPostList } from "./VirtualPostList";
+
+vi.mock("../../auth", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../auth")>(),
+  getPostThreadByUriAuthed: vi.fn(),
+}));
 
 const author = (): Profile => ({
   did: "did:plc:author",
@@ -61,6 +69,75 @@ beforeEach(() => {
 });
 afterEach(() => {
   Element.prototype.getBoundingClientRect = originalGetBoundingClientRect;
+});
+
+function HomeList({ initial }: { initial: FeedItem[] }) {
+  const [items, setItems] = useState(initial);
+  return (
+    <VirtualPostList
+      containerRef={{ current: null }}
+      density="comfortable"
+      items={items}
+      localLists={[]}
+      onThreadParts={(_, parts) => setItems((current) => appendMissingPosts(current, parts))}
+      onOpenImage={vi.fn()}
+      onOpenPost={vi.fn()}
+      onOpenProfile={vi.fn()}
+      onToggleListPost={vi.fn()}
+      onRenderedRowsChange={vi.fn()}
+    />
+  );
+}
+
+describe("Home thread completion", () => {
+  const lookup = vi.mocked(getPostThreadByUriAuthed);
+  beforeEach(() => { lookup.mockReset(); });
+
+  it("renders immediately, then fills in an unnumbered thread without duplicating a supplied part or another author's reply", async () => {
+    const [root, second, third, other] = makeItems(4);
+    root.post.replyCount = 2;
+    second.post.replyCount = 1;
+    second.post.record.reply = { root: { uri: root.post.uri }, parent: { uri: root.post.uri } };
+    third.post.record.reply = { root: { uri: root.post.uri }, parent: { uri: second.post.uri } };
+    third.post.record.text = "last part";
+    other.post.author.did = "did:plc:someoneelse";
+    other.post.record.reply = second.post.record.reply;
+    other.post.record.text = "unrelated reply";
+    lookup.mockResolvedValue({ thread: { ...root, replies: [other, { ...second, replies: [third] }] } });
+    const view = render(<HomeList initial={[second, root]} />);
+    const row = view.container.querySelector(".virtual-row");
+    expect(view.getByText("2 post thread")).toBeTruthy();
+    expect(await view.findByText("3 post thread")).toBeTruthy();
+    expect(view.getByText("last part")).toBeTruthy();
+    expect(view.queryByText("unrelated reply")).toBeNull();
+    expect(view.container.querySelectorAll(".virtual-row")).toHaveLength(1);
+    expect(view.container.querySelector(".virtual-row")).toBe(row);
+    expect(lookup).toHaveBeenCalledTimes(1);
+    expect(appendMissingPosts([root, second, third], [second, third])).toHaveLength(3);
+  });
+
+  it("checks a lone root but skips offscreen posts and roots without replies", async () => {
+    const items = makeItems(100);
+    items[0].post.replyCount = 1;
+    items[99].post.replyCount = 2;
+    const part = makePost("at://did:plc:author/app.bsky.feed.post/extra");
+    part.record.reply = { root: { uri: items[0].post.uri }, parent: { uri: items[0].post.uri } };
+    lookup.mockResolvedValue({ thread: { ...items[0], replies: [{ post: part }] } });
+    const view = render(<HomeList initial={items} />);
+    expect(view.queryByText("2 post thread")).toBeNull();
+    expect(await view.findByText("2 post thread")).toBeTruthy();
+    expect(lookup).toHaveBeenCalledTimes(1);
+    expect(lookup).toHaveBeenCalledWith(items[0].post.uri, expect.any(AbortSignal));
+  });
+
+  it("keeps the original card if a thread lookup fails", async () => {
+    const items = makeItems(1);
+    items[0].post.record.text = "start 1/3";
+    lookup.mockRejectedValue(new Error("offline"));
+    const view = render(<HomeList initial={items} />);
+    await waitFor(() => expect(lookup).toHaveBeenCalledTimes(1));
+    expect(view.getByText("start 1/3")).toBeTruthy();
+  });
 });
 
 describe("VirtualPostList", () => {
