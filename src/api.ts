@@ -570,15 +570,26 @@ export function getEmbedImages(embed: unknown) {
   return Array.isArray(candidate.media?.items) ? normalize(candidate.media.items) : [];
 }
 
-export function getExternalEmbed(embed: unknown) {
+export type ExternalEmbed = {
+  uri?: string;
+  title?: string;
+  description?: string;
+  thumb?: string;
+  // Extra details the AppView adds for long-form and publication links.
+  readingTime?: number;
+  source?: { title?: string };
+  associatedProfiles?: Array<{ handle?: string; displayName?: string }>;
+};
+
+export function getExternalEmbed(embed: unknown): ExternalEmbed | null {
   if (!embed || typeof embed !== "object") {
     return null;
   }
 
   const candidate = embed as {
-    external?: { uri?: string; title?: string; description?: string; thumb?: string };
+    external?: ExternalEmbed;
     media?: {
-      external?: { uri?: string; title?: string; description?: string; thumb?: string };
+      external?: ExternalEmbed;
     };
   };
   return candidate.external ?? candidate.media?.external ?? null;

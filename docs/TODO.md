@@ -12,7 +12,7 @@ Source: Bluesky/atproto news review, 2026-12-14.
 - [x] Play GIF-marked videos like GIFs (`presentation: "gif"`): muted, looping
 - [ ] Edit own post (#9): build it, leave it OFF until Bluesky enables editing. One edit, 5 minutes, text/langs/alt text only
 - [x] Pronouns and profile links on profiles
-- [ ] Richer link cards for articles, galleries, livestreams
+- [x] Richer link cards for articles, galleries, livestreams
 - [ ] Post search: move to `app.bsky.feed.searchPostsV2`
 - [ ] Upgrade `@atproto/api` (0.16 -> latest) and OAuth client
 - [ ] Sync drafts with the official app (`app.bsky.draft.*`; needs a new OAuth permission, so users must re-consent)

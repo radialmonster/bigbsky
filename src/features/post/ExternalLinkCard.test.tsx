@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ExternalLinkCard, formatExternalUrlLabel } from "./ExternalLinkCard";
 
@@ -47,5 +47,16 @@ describe("formatExternalUrlLabel", () => {
 
   it("falls back to the raw uri when unparseable", () => {
     expect(formatExternalUrlLabel("not a url")).toBe("not a url");
+  });
+});
+
+describe("ExternalLinkCard article details", () => {
+  it("shows publication, author and reading time when present", () => {
+    render(
+      <ExternalLinkCard
+        external={{ uri: "https://a.example/x", title: "T", source: { title: "Pub" }, readingTime: 5, associatedProfiles: [{ displayName: "Ada" }] }}
+      />,
+    );
+    expect(screen.getByText("Pub · by Ada · 5 min read")).toBeTruthy();
   });
 });

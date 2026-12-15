@@ -20,6 +20,14 @@ export function ExternalLinkCard({
   }
 
   const noMedia = hideThumbnail || !thumb;
+  const author = external.associatedProfiles?.[0];
+  const details = [
+    external.source?.title,
+    author && `by ${author.displayName || author.handle}`,
+    external.readingTime ? `${external.readingTime} min read` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const classes = ["link-card", className, noMedia ? "no-media" : ""].filter(Boolean).join(" ");
 
   return (
@@ -36,6 +44,7 @@ export function ExternalLinkCard({
         <span>
           <strong>{external.title || external.uri}</strong>
           <em>Open {formatExternalUrlLabel(external.uri || external.title || "")}</em>
+          {details && <small className="link-card-details">{details}</small>}
           {external.description && <small>{external.description}</small>}
         </span>
       </a>
