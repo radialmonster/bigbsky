@@ -3,11 +3,28 @@
 Working checklist. Update it in the same commit as the work. Longer discussion
 lives in GitHub issues; link the number where one exists.
 
-Source: Bluesky/atproto news review, 2026-12-14.
-
 ## Now
 
-- [x] Subscribe from a public feed through Bluesky sign-in or registration and return to the selected feed (#57).
+- [ ] [#57](https://github.com/radialmonster/bigbsky/issues/57) With a test account, complete both sign-in and registration from **Subscribe**. Confirm each returns to the selected feed, saves it once in My Feeds and keeps it there after reload.
+- [ ] [#55](https://github.com/radialmonster/bigbsky/issues/55) Verify known followers, activity subscriptions and video while signed in. Check a real starter pack short link.
+- [ ] [#52](https://github.com/radialmonster/bigbsky/issues/52) Finish checking mobile header offsets, estimated row heights, scroll restoration, minimum media sizes and quoted post layouts.
+
+## Check back
+
+- [ ] A visit from a phone on mobile data shows up in Web Analytics (none recorded yet; the router ad blocker hides visits from this network)
+- [ ] Has Bluesky enabled post editing? Then switch ours on
+
+## Done
+
+- [x] Add **Subscribe** to public feed headers and carry the chosen feed through Bluesky sign-in or registration (#57). Verified the live dialog at 390px and 1920px. Tested the return and save with a simulated account.
+- [x] Render only nearby feed rows on mobile and preserve the reading position as post heights change (#56). A 10,000-post test kept 11–16 rows mounted on mobile and desktop. Loaded post data still grows with pagination.
+- [x] Add follower, engagement, discovery, starter pack and activity pages, notification and reader settings links, and the shared single-post scrollbar (#55). Messages still open on Bluesky.
+- [x] Refresh upstream references and point AGENTS.md to bps-website and the moved AT Protocol lexicons.
+- [x] Expand shortened URL labels without rewriting links. Recognize domain-swapped feed, list, search and saved paths. Offer the original Bluesky destination for unsupported pages (#54).
+- [x] Complete visible author threads on Home without blocking first paint (#53).
+- [x] Refine Comfortable, Compact and Media feeds, mobile actions and side panels. Compact splits rich posts based on available feed width (#52).
+
+### Bluesky and AT Protocol review, 2026-12-14
 
 - [x] Show "Edited" label on edited posts (`postView.editedAt`)
 - [x] Verification checkmarks (`author.verification`)
@@ -21,25 +38,9 @@ Source: Bluesky/atproto news review, 2026-12-14.
 - [x] Video upload in composer (#30): single-request upload, 100 MB. Upload, post, playback and delete verified 2026-12-14. The official app uses multipart upload; switch if the single request stops working
 - [x] Docs moved: docs.bsky.app -> bsky.network (update `AGENTS.md`)
 
-## Check back
+### Operations and tooling
 
 - [x] 2026-12-15 (02:00 UTC): requests fell from about 11,000 an hour to 400-650 after the challenge rule, over the first 3 hours
-- [ ] A visit from a phone on mobile data shows up in Web Analytics (none recorded yet; the router ad blocker hides visits from this network)
-- [ ] Has Bluesky enabled post editing? Then switch ours on
-
-## Done
-
-- [x] Window mobile feed rows against the document viewport and compensate for measured height changes above it (#56).
-
-- [x] Native follower, engagement, discovery, starter pack and activity pages, notification and reader settings links, and single-post scrollbar (#55). Messages still open on Bluesky.
-- [x] Refresh upstream references and point AGENTS.md to bps-website and the moved AT Protocol lexicons.
-
-- [x] Expand shortened URL labels without rewriting links. Recognize domain-swapped feed, list, search and saved paths. Offer the original Bluesky destination for unsupported pages (#54).
-
-- [x] Complete visible author threads on Home without blocking first paint (#53).
-
-- [x] Refine Comfortable, Compact and Media feeds, mobile actions and side panels. Compact splits rich posts based on available feed width (#52).
-
 - [x] 2026-12-14: Turned off Bot Fight Mode, which was blocking sign-in; clearer error for that case
 - [x] 2026-12-14: Cloudflare challenge rule for the profile crawler
 - [x] 2026-12-14: Allow Web Analytics beacon in CSP
