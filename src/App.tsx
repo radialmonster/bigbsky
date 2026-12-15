@@ -151,6 +151,7 @@ import { getRouteState, type RouteState } from "./router";
 import { displayName, feedSources, navigationItems, type FeedSource } from "./sources";
 import { AutoLoadMoreButton } from "./features/feed/AutoLoadMoreButton";
 import { VirtualPostList } from "./features/feed/VirtualPostList";
+import { AuthorName } from "./features/common/AuthorName";
 import { Avatar } from "./features/common/Avatar";
 import { ErrorState, LoadingState } from "./features/common/State";
 import { ShowMediaContext, ShowNsfwContext } from "./features/common/useMediaReveal";
@@ -4442,7 +4443,7 @@ function SearchView({
                 <button className="profile-result-card" key={actor.did} type="button" onClick={() => onOpenProfile(actor)}>
                   <Avatar profile={actor} />
                   <span>
-                    <strong>{displayName(actor)}</strong>
+                    <strong><AuthorName profile={actor} /></strong>
                     <small>@{actor.handle}</small>
                     {actor.description && <em>{actor.description}</em>}
                   </span>

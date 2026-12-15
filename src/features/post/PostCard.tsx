@@ -28,6 +28,7 @@ import { threadMarkerMatch } from "../../lib/threads";
 import { postBskyUrl, safeHttpUrl, postPath, profilePath, handleInternalLinkClick } from "../../lib/url";
 import { isSensitiveLabel, moderationLabelText, sensitiveMediaValues } from "../../lib/moderation";
 import { displayName } from "../../sources";
+import { AuthorName } from "../common/AuthorName";
 import { Avatar } from "../common/Avatar";
 import { MediaHiddenButton, SensitiveMediaGate } from "../common/MediaGate";
 import { ShowMediaContext, useMediaReveal } from "../common/useMediaReveal";
@@ -66,6 +67,18 @@ export function postTextClass(text: string) {
 }
 
 
+export function EditedLabel({ editedAt }: { editedAt?: string }) {
+  if (!editedAt) {
+    return null;
+  }
+  return (
+    <>
+      <span aria-hidden="true">·</span>
+      <span title={`Edited ${formatPostTime(editedAt)}`}>Edited</span>
+    </>
+  );
+}
+
 export function PostCardHeader({
   profile,
   post,
@@ -88,7 +101,7 @@ export function PostCardHeader({
           href={profilePath(profile)}
           onClick={(event) => onOpenProfile && handleInternalLinkClick(event, () => onOpenProfile(profile))}
         >
-          <strong>{displayName(profile)}</strong>
+          <strong><AuthorName profile={profile} /></strong>
         </a>
         <div className="post-byline">
           <span>@{profile.handle}</span>
@@ -102,6 +115,7 @@ export function PostCardHeader({
           >
             {timestampLabel}
           </a>
+          <EditedLabel editedAt={post.editedAt} />
         </div>
       </div>
     </header>
@@ -281,7 +295,7 @@ export function MediaOnlyPostCard({
                 href={profilePath(post.author)}
                 onClick={(event) => onOpenProfile && handleInternalLinkClick(event, () => onOpenProfile(post.author))}
               >
-                <strong>{displayName(post.author)}</strong>
+                <strong><AuthorName profile={post.author} /></strong>
                 <span>@{post.author.handle}</span>
               </a>
               <span aria-hidden="true">·</span>
@@ -733,6 +747,7 @@ export function QuotedPostCard({
         likeCount: record.likeCount,
         quoteCount: record.quoteCount,
         indexedAt: record.indexedAt,
+        editedAt: record.editedAt,
       } satisfies FeedPost)
     : null;
   const openQuotedThreadButton = quotedPost ? (
@@ -771,12 +786,13 @@ export function QuotedPostCard({
                 href={profilePath(record.author as Profile)}
                 onClick={(event) => onOpenProfile && handleInternalLinkClick(event, () => onOpenProfile(record.author as Profile))}
               >
-                <strong>{displayName(record.author)}</strong>
+                <strong><AuthorName profile={record.author} /></strong>
               </a>
               <div className="post-byline">
                 <span>@{record.author.handle}</span>
                 {quoteTimestampLink && <span aria-hidden="true">·</span>}
                 {quoteTimestampLink}
+                <EditedLabel editedAt={record.editedAt} />
               </div>
             </div>
             {hiddenMediaControl}

@@ -1,6 +1,6 @@
 # Agent Notes
 
-- Open work is tracked as GitHub issues on `radialmonster/bigbsky` (list: `gh issue list --repo radialmonster/bigbsky --state open`). Session workflow (issue claiming, shipping) lives in `nextsessionprompt.md`.
+- Open work is tracked as GitHub issues on `radialmonster/bigbsky` (list: `gh issue list --repo radialmonster/bigbsky --state open`). Session workflow (issue claiming, shipping) lives in `nextsessionprompt.md`. The working checklist is `docs/TODO.md`; update it in the same commit as the work.
 - Before adding new CSS, first look for an existing component pattern, grouped selector, or reusable style in `src/styles.css`. Prefer reusing or modestly extending existing styles over adding near-duplicate rules; add new CSS only when the design need is genuinely distinct.
 
 ## Docs & references
@@ -29,7 +29,7 @@ Bluesky / atproto API reference (use these to confirm endpoints, lexicons, and t
     - `docs/atproto/packages/oauth/oauth-client-browser/` — source of the exact library BigBsky imports.
     - `docs/atproto/packages/oauth/oauth-client-browser-example/` — a real browser SPA using `BrowserOAuthClient` (the apples-to-apples example).
     - `docs/atproto/packages/oauth/oauth-scopes/` — scope token definitions; relevant to `src/scopes.ts` and `getMissingScopes()`.
-- External (online) equivalents: protocol docs — https://atproto.com ; Bluesky app/API docs — https://docs.bsky.app ; all repos — https://github.com/bluesky-social.
+- External (online) equivalents: protocol docs — https://atproto.com ; Bluesky app/API docs — https://bsky.network (formerly docs.bsky.app), endpoint reference https://endpoints.bsky.app ; all repos — https://github.com/bluesky-social.
 - Other org repos exist but are out of scope for a TS web reader: Go infra (`indigo`, `pds`, `jetstream`, `goat`, `bigsky`), native deps (`expo-*`, `react-native-*`), moderation (`ozone`), `feed-generator` (we consume feeds, don't generate). Clone into `docs/` on demand if ever needed.
 
 ### Updating the local reference clones

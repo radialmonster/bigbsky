@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Profile } from "../../api";
-import { displayName } from "../../sources";
+import { AuthorName } from "../common/AuthorName";
 import { Avatar } from "../common/Avatar";
 import { useResetTimeout } from "../common/useResetTimeout";
 
@@ -110,7 +110,7 @@ export function ProfileDetailHeader({
         <Avatar profile={profile ?? undefined} />
         <div>
           <span>Public Profile</span>
-          <h2>{displayName(profile ?? undefined)}</h2>
+          <h2><AuthorName profile={profile ?? undefined} /></h2>
           <p>@{profile?.handle || actor}</p>
         </div>
         <div className="profile-detail-actions">

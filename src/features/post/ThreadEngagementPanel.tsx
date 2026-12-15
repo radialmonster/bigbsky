@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { getLikes, getRepostedBy, getQuotes, isRateLimit, rateLimitMessage, type FeedPost, type Profile } from "../../api";
 import { EmptyState, ErrorState, LoadingState, RateLimitState } from "../common/State";
+import { AuthorName } from "../common/AuthorName";
 import { Avatar } from "../common/Avatar";
 import { AutoLoadMoreButton } from "../feed/AutoLoadMoreButton";
-import { displayName } from "../../sources";
 
 export function ThreadEngagementPanel({
   uri,
@@ -142,7 +142,7 @@ export function ThreadEngagementPanel({
             <button className="profile-result-card" key={actor.did} type="button" onClick={() => onOpenProfile(actor)}>
               <Avatar profile={actor} />
               <span>
-                <strong>{displayName(actor)}</strong>
+                <strong><AuthorName profile={actor} /></strong>
                 <small>@{actor.handle}</small>
                 {actor.description && <em>{actor.description}</em>}
               </span>
@@ -156,7 +156,7 @@ export function ThreadEngagementPanel({
             <button className="profile-result-card" key={post.uri} type="button" onClick={() => onOpenPost(post)}>
               <Avatar profile={post.author} />
               <span>
-                <strong>{displayName(post.author)}</strong>
+                <strong><AuthorName profile={post.author} /></strong>
                 <small>@{post.author.handle}</small>
                 {post.record.text && <em>{post.record.text}</em>}
               </span>

@@ -3,8 +3,8 @@ import { Film } from "lucide-react";
 import { getVideoEmbed } from "../../api";
 import { safeHttpUrl } from "../../lib/url";
 
-function videoKindLabel(type?: string) {
-  if (type?.toLowerCase().includes("gif")) {
+function videoKindLabel(isGif?: boolean, type?: string) {
+  if (isGif || type?.toLowerCase().includes("gif")) {
     return "GIF";
   }
 
@@ -14,7 +14,9 @@ function videoKindLabel(type?: string) {
 type VideoEmbedView = NonNullable<ReturnType<typeof getVideoEmbed>>;
 
 export function VideoEmbedCard({ video, compact = false }: { video: VideoEmbedView; compact?: boolean }) {
-  const kind = videoKindLabel(video.type);
+  const kind = videoKindLabel(video.isGif, video.type);
+  // GIF-marked videos play like GIFs, unless the reader asked for less motion.
+  const autoPlayGif = video.isGif && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const playlist = safeHttpUrl(video.playlist);
   const thumbnail = safeHttpUrl(video.thumbnail);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -80,6 +82,9 @@ export function VideoEmbedCard({ video, compact = false }: { video: VideoEmbedVi
           ref={videoRef}
           controls
           playsInline
+          autoPlay={autoPlayGif}
+          loop={video.isGif}
+          muted={video.isGif}
           preload="metadata"
           poster={thumbnail}
           aria-label={video.alt ? `${kind}: ${video.alt}` : kind}

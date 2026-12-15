@@ -7,9 +7,9 @@ import {
   type NotificationItem,
 } from "../../auth";
 import { rateLimitMessage, type Profile } from "../../api";
+import { AuthorName } from "../common/AuthorName";
 import { Avatar } from "../common/Avatar";
 import { EmptyState, ErrorState, LoadingState } from "../common/State";
-import { displayName } from "../../sources";
 import { formatPostTime } from "../../lib/time";
 
 const notificationReasonText: Record<string, string> = {
@@ -166,7 +166,7 @@ function AuthedNotifications({
               <Avatar profile={item.author} />
               <div className="notif-body">
                 <p>
-                  <strong>{displayName(item.author)}</strong>{" "}
+                  <strong><AuthorName profile={item.author} /></strong>{" "}
                   <span className="notif-handle">@{item.author.handle}</span>{" "}
                   {notificationReasonText[item.reason] || item.reason}
                 </p>

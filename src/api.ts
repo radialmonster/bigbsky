@@ -70,6 +70,7 @@ export type Profile = {
   followsCount?: number;
   postsCount?: number;
   labels?: Array<{ val?: string; src?: string; uri?: string }>;
+  verification?: { verifiedStatus?: string; trustedVerifierStatus?: string };
   // Viewer-relative state, only present on authenticated reads (the public
   // AppView omits it). `following`/`blocking` hold the record URIs when set.
   viewer?: {
@@ -116,6 +117,8 @@ export type FeedPost = {
     labels?: unknown;
   };
   embed?: unknown;
+  // Set by the AppView once it has accepted an edit to the post.
+  editedAt?: string;
   replyCount?: number;
   repostCount?: number;
   likeCount?: number;
@@ -153,6 +156,7 @@ export type RecordEmbedView = {
   likeCount?: number;
   quoteCount?: number;
   indexedAt?: string;
+  editedAt?: string;
   $type?: string;
 };
 
@@ -577,7 +581,16 @@ export function getExternalEmbed(embed: unknown) {
   return candidate.external ?? candidate.media?.external ?? null;
 }
 
-export function getVideoEmbed(embed: unknown) {
+export type VideoEmbed = {
+  type?: string;
+  playlist?: string;
+  thumbnail?: string;
+  aspectRatio?: { width?: number; height?: number };
+  alt?: string;
+  isGif?: boolean;
+};
+
+export function getVideoEmbed(embed: unknown): VideoEmbed | null {
   if (!embed || typeof embed !== "object") {
     return null;
   }
@@ -594,7 +607,9 @@ export function getVideoEmbed(embed: unknown) {
       thumbnail?: string;
       aspectRatio?: { width?: number; height?: number };
       alt?: string;
+      presentation?: string;
     };
+    presentation?: string;
   };
   const video = candidate.playlist || candidate.thumbnail ? candidate : candidate.media;
   if (!video?.playlist && !video?.thumbnail) {
@@ -607,6 +622,7 @@ export function getVideoEmbed(embed: unknown) {
     thumbnail: video.thumbnail,
     aspectRatio: video.aspectRatio,
     alt: video.alt,
+    isGif: video.presentation === "gif",
   };
 }
 

@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 import type { Profile } from "../../api";
-import { displayName } from "../../sources";
+import { AuthorName } from "../common/AuthorName";
 import { Avatar } from "../common/Avatar";
 
 export function PinnedProfilesPanel({
@@ -24,7 +24,7 @@ export function PinnedProfilesPanel({
           <button type="button" onClick={() => onOpen(profile)}>
             <Avatar profile={profile} />
             <span>
-              <strong>{displayName(profile)}</strong>
+              <strong><AuthorName profile={profile} /></strong>
               <small>@{profile.handle}</small>
             </span>
           </button>
