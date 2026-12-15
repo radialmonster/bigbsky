@@ -50,7 +50,7 @@ let activeSession: OAuthSession | null = null;
 let restorePromise: Promise<OAuthSession> | null = null;
 
 // Set while signOut()/clearOAuthLocalSession() run their own intentional
-// teardown. The OAuth library's revoke()/delStored() fire the onDelete hook as
+// teardown. The OAuth library's revoke()/delStored() fire the onSessionDeleted hook as
 // part of that teardown; suppress our reactive handling then so we don't fight
 // the explicit sign-out (which already resets state and notifies the UI).
 let teardownInProgress = false;
@@ -58,7 +58,7 @@ let teardownInProgress = false;
 // Notified when the OAuth library deletes a session out from under us —
 // server-side token revocation (e.g. via Bluesky's account UI), a failed
 // refresh, an invalid/expired session, or a sign-out in another tab. Wired
-// centrally through the client's onDelete hook (see getClient) so it's caught
+// centrally through the client's onSessionDeleted hook (see getClient) so it's caught
 // no matter which authed read/write triggered the refresh, instead of letting
 // a raw "session deleted" error propagate while activeSession stays cached.
 type SessionInvalidatedListener = (did: string) => void;
@@ -226,7 +226,7 @@ async function getClient() {
       // whenever it removes a session from its store (token revoked, refresh
       // failed, invalid session, or a sign-out in another tab), regardless of
       // which authed call triggered it.
-      onDelete: (sub) => handleSessionInvalidated(sub),
+      onSessionDeleted: (sub) => handleSessionInvalidated(sub),
     });
   })();
   return clientPromise;
@@ -412,43 +412,16 @@ export async function startSignIn(input: string) {
 }
 
 // Best-effort close of the cached OAuth client's IndexedDB connection (and its
-// cleanup interval/listeners). The library's async disposer only *closes* the
-// DB handle — it does NOT deleteDatabase — so this is complementary to
-// clearOAuthSessionStorage below, and closing the handle first is exactly what
-// keeps the subsequent deleteDatabase from being blocked by a live connection.
-// The library's sync dispose() is broken in this version — it calls the
-// undefined this[Symbol.dispose]() and throws "Symbol.dispose is not a
-// function" — so use the async disposer (polyfilled at runtime by the library's
-// core-js import). Best-effort: never throws (disposal must not turn a
-// successful revoke into a sign-out warning). Reached via a cast because
-// Symbol.asyncDispose isn't in our TS lib target.
-// @atproto/oauth-client-browser is pinned to an exact version in package.json
-// and guarded by src/auth.dispose.test.ts, which asserts the async disposer
-// still exists and the sync dispose() is still broken — so an SDK bump that
-// changes this shape fails a test instead of silently re-breaking sign-out.
+// listeners). This only closes the handle; clearOAuthSessionStorage below does
+// the delete, which an open connection would block.
 async function disposeCachedClient(): Promise<void> {
   if (!clientPromise) {
     return;
   }
-  const asyncDispose = (Symbol as { asyncDispose?: symbol }).asyncDispose;
-  if (!asyncDispose) {
-    // Observable early-return: without the async disposer the client's
-    // IndexedDB connection stays open, so the subsequent deleteDatabase in
-    // signOut/clearOAuthLocalSession hits the onblocked path (M4) and a
-    // signed-out session can linger for a later init() to resurrect. The
-    // library's core-js import currently polyfills Symbol.asyncDispose at
-    // runtime, but if that ever gets tree-shaken or drops, we want this visible
-    // instead of a silent no-op.
-    console.warn(
-      "BigBsky auth: Symbol.asyncDispose is not available at runtime; the OAuth client's IndexedDB connection cannot be closed via the async disposer. A subsequent deleteDatabase may be blocked (sign-out may need a retry).",
-    );
-    return;
-  }
   try {
-    const client = await clientPromise;
-    await (client as unknown as Record<symbol, () => Promise<void>>)[asyncDispose]?.();
+    await (await clientPromise).dispose();
   } catch {
-    /* ignore disposal failures */
+    // Disposal must not turn a successful revoke into a sign-out warning.
   }
 }
 
@@ -456,7 +429,7 @@ export async function signOut(did?: string) {
   let revokeWarning: string | undefined;
 
   // client.revoke() deletes the session from the library store, which fires the
-  // onDelete hook; suppress the reactive handler for our own intentional
+  // onSessionDeleted hook; suppress the reactive handler for our own intentional
   // teardown so it doesn't race the explicit state reset below.
   teardownInProgress = true;
   try {
