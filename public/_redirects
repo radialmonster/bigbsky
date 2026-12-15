@@ -1,1 +1,26 @@
-/* /index.html 200
+# App routes only (see getRouteState in src/router.ts). A catch-all would answer a
+# missing /assets/ file with the HTML page, which is then cached as that script
+# for a year. public/404.html turns off Pages' own catch-all.
+/profile / 200
+/profile/* / 200
+/feed / 200
+/feed/* / 200
+/search / 200
+/search/* / 200
+/explore / 200
+/explore/* / 200
+/feeds / 200
+/feeds/* / 200
+/notifications / 200
+/notifications/* / 200
+/chat / 200
+/chat/* / 200
+/lists / 200
+/lists/* / 200
+/bookmarks / 200
+/bookmarks/* / 200
+/settings / 200
+/settings/* / 200
+/info / 200
+/info/* / 200
+/oauth/callback / 200
