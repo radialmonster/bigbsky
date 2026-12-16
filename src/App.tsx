@@ -4381,7 +4381,7 @@ function BookmarksView({
         if (signal.aborted) {
           return;
         }
-        setItems((current) => [...current, ...hydratedItems]);
+        setItems((current) => appendMissingPosts(current, hydratedItems));
         setCursor(response.cursor);
       } catch (error) {
         if (signal.aborted) {

@@ -240,7 +240,8 @@ export async function hydrateProfileSelfThreads(items: FeedItem[], signal?: Abor
     return items;
   }
 
-  return items.flatMap((item) => [item, ...(continuationsByRoot.get(item.post.uri) ?? [])]);
+  // A thread reply can also be a feed item itself, so drop repeats.
+  return appendMissingPosts([], items.flatMap((item) => [item, ...(continuationsByRoot.get(item.post.uri) ?? [])]));
 }
 
 // Prefer the feed's own records (including repost context) when a later page
@@ -430,7 +431,8 @@ export function createProfileFeedLoader(deps: ProfileFeedLoaderDeps) {
       }
       setFeedState((current) => {
         const next = {
-          items: cursor ? [...current.items, ...responseItems] : responseItems,
+          // Thread replies added to an earlier page come back in the next one.
+          items: cursor ? appendMissingPosts(current.items, responseItems) : responseItems,
           cursor: feedResponse.cursor,
           status: "ready" as const,
         };

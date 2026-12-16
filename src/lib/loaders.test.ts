@@ -390,6 +390,26 @@ describe("createProfileFeedLoader", () => {
     expect(ready.items).toHaveLength(1);
   });
 
+  it("does not repeat posts when a later page contains posts already listed", async () => {
+    const author = makeProfile("alice");
+    const first = makeFeedItem(makePost("at://alice/1", author));
+    const second = makeFeedItem(makePost("at://alice/2", author));
+    const third = makeFeedItem(makePost("at://alice/3", author));
+    mocks.getAuthorFeedAuthed.mockResolvedValue({ feed: [second, third], cursor: "next" });
+    const feedState = stateSink<FeedState>({ items: [first, second], status: "ready" });
+
+    await createProfileFeedLoader({
+      profileCache: createCache<{ feed: FeedState; profile: Profile | null }>(),
+      setProfile: stateSink<Profile | null>(null).set,
+      setFeedState: feedState.set,
+      setDevMetrics: stateSink<DevMetrics>(devMetricsInitial).set,
+      restoreScrollFor: vi.fn(),
+    })("did:alice", "cursor-1");
+
+    const uris = feedState.snapshots[feedState.snapshots.length - 1].items.map((item) => item.post.uri);
+    expect(uris).toEqual(["at://alice/1", "at://alice/2", "at://alice/3"]);
+  });
+
   it("keeps the profile header when the author feed is blocked (allSettled separation)", async () => {
     const author = makeProfile("alice");
     mocks.getProfileAuthed.mockResolvedValue(author);
