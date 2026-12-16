@@ -98,4 +98,29 @@ describe("ImageViewer", () => {
     });
     expect(screen.getByText("No alt text provided.")).toBeTruthy();
   });
+
+  it("zooms in when the picture is clicked, and out when it is clicked again", () => {
+    const onClose = vi.fn();
+    renderViewer(0, { image: { images: [images[0]], index: 0 }, onClose });
+    const dialog = screen.getByRole("dialog", { name: "Image viewer" });
+    const img = document.querySelector("img.zoomed, .image-viewer > img") as HTMLImageElement;
+    // The viewer captures the pointer, so the browser reports the click on the dialog.
+    fireEvent.pointerDown(img);
+    fireEvent.click(dialog);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(img.style.transform).toContain("scale(2.5)");
+    fireEvent.pointerDown(img);
+    fireEvent.click(dialog);
+    expect(img.style.transform).toContain("scale(1)");
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("closes a single-image viewer when the backdrop is clicked", () => {
+    const onClose = vi.fn();
+    renderViewer(0, { image: { images: [images[0]], index: 0 }, onClose });
+    const dialog = screen.getByRole("dialog", { name: "Image viewer" });
+    fireEvent.pointerDown(dialog);
+    fireEvent.click(dialog);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

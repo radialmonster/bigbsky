@@ -37,6 +37,9 @@ export function ImageViewer({
     moved: boolean;
   }>({ moved: false });
   const suppressNextClickRef = useRef(false);
+  // The viewer captures the pointer, which makes the browser report the click on
+  // the backdrop even when the image was clicked. Remember what was pressed.
+  const pressedImageRef = useRef(false);
   const zoomRef = useRef(zoom);
   const imgRef = useRef<HTMLImageElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -246,6 +249,7 @@ export function ImageViewer({
   const handlePointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
       clearSelection();
+      pressedImageRef.current = event.target === imgRef.current;
       if (event.button !== 0 || (event.target as HTMLElement).closest("button, a, .image-viewer-footer, .image-viewer-thumbs")) {
         return;
       }
@@ -349,7 +353,7 @@ export function ImageViewer({
       if (pointerPositionsRef.current.size === 0) {
         commitZoom();
       }
-      if (wasGestureMove || zoomRef.current.scale > 1.02) {
+      if (wasGestureMove) {
         suppressNextClickRef.current = true;
       }
       if (!start || start.pointerId !== event.pointerId || zoomRef.current.scale > 1.02) {
@@ -478,6 +482,17 @@ export function ImageViewer({
           suppressNextClickRef.current = false;
           return;
         }
+        // Clicking the picture zooms in toward the cursor, or back out when already
+        // zoomed. Dragging pans while zoomed.
+        if (pressedImageRef.current) {
+          pressedImageRef.current = false;
+          if (zoomRef.current.scale > 1.02) {
+            resetZoom();
+          } else {
+            applyZoomAtPoint(2.5, event.clientX, event.clientY, true);
+          }
+          return;
+        }
         if (zoom.scale > 1.02) {
           return;
         }
@@ -535,15 +550,6 @@ export function ImageViewer({
         onClick={(event) => {
           event.stopPropagation();
           clearSelection();
-        }}
-        onDoubleClick={(event) => {
-          event.stopPropagation();
-          suppressNextClickRef.current = true;
-          if (zoomRef.current.scale > 1.02) {
-            resetZoom();
-          } else {
-            applyZoomAtPoint(2.5, event.clientX, event.clientY, true);
-          }
         }}
       />
       {infoVisible && (

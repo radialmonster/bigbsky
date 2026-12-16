@@ -1602,8 +1602,12 @@ export function App() {
   useEffect(() => {
     const onPopState = () => {
       if (imageViewerHistoryRef.current) {
+        // Closing the viewer only undoes the history entry it pushed. The page
+        // underneath has not changed, so leave the route (and its scroll
+        // position) alone; a new route object would reload the feed to the top.
         imageViewerHistoryRef.current = false;
         setImageViewer(null);
+        return;
       }
       setRoute(getRouteState());
     };
