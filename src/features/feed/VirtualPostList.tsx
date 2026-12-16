@@ -22,7 +22,7 @@ import type { ImageViewerState } from "../post/ImageViewer";
 import { ThreadedPostCard, replyRootRefForPost, useComposerTargets } from "../thread/ThreadView";
 import { PostRowFallback } from "./AutoLoadMoreButton";
 import type { DensityMode } from "./FeedDensityControls";
-import { useHomeThreads } from "./useHomeThreads";
+import { useFeedThreads } from "./useFeedThreads";
 
 // Frame budgets for the content-anchored restore loop in VirtualPostList. Like
 // the pixel restore (restoreScrollOffset), the loop re-asserts the target across
@@ -128,7 +128,7 @@ export function VirtualPostList({
   const startIndex = rows.length > 0 ? findRowIndex(Math.max(0, scrollTop - overscanPixels)) : 0;
   const endIndex =
     rows.length > 0 ? Math.min(rows.length - 1, findRowIndex(scrollTop + viewportHeight + overscanPixels) + 1) : -1;
-  useHomeThreads(rows, startIndex, endIndex, mediaOnly ? undefined : onThreadParts);
+  useFeedThreads(rows, startIndex, endIndex, mediaOnly ? undefined : onThreadParts);
   const visibleItems = endIndex >= startIndex ? rows.slice(startIndex, endIndex + 1) : [];
   const topSpacerHeight = rowOffsets[startIndex] ?? 0;
   const renderedHeight = visibleItems.reduce((total, row) => total + heightOf(row), 0);

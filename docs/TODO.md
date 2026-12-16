@@ -40,6 +40,7 @@ lives in GitHub issues; link the number where one exists.
 - [x] Upgrade all dependencies, including the OAuth client 0.6.0 (Vite 8, Vitest 5, TypeScript 7)
 - [x] Drafts synced with the official app, listed under the composer. Save, list and delete verified signed in 2026-12-14; not yet checked in the official app
 - [x] Video upload in composer (#30): single-request upload, 100 MB. Upload, post, playback and delete verified 2026-12-14. The official app uses multipart upload; switch if the single request stops working
+- [x] Author threads are completed in every feed, not only Home (News shows ændra's pinned post as one 10-post card)
 - [x] Docs moved: docs.bsky.app -> bsky.network (update `AGENTS.md`)
 
 ### Operations and tooling

@@ -89,7 +89,7 @@ function HomeList({ initial }: { initial: FeedItem[] }) {
   );
 }
 
-describe("Home thread completion", () => {
+describe("Feed thread completion", () => {
   const lookup = vi.mocked(getPostThreadByUriAuthed);
   beforeEach(() => { lookup.mockReset(); });
 

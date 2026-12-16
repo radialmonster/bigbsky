@@ -1367,9 +1367,9 @@ export function App() {
   const contentLanguageFilterActive =
     route.kind === "feed" && contentLanguages.length > 0 && isFeedGeneratorUri(activeSource.uri);
 
-  const isHomeFeed = route.kind === "feed" &&
-    activeSource.uri === resolveHomeSource(homeSourceId, !!signedInDid || feedWaitingForAuth, subscribedFeeds).uri;
-  const addHomeThreadParts = useCallback((roots: FeedItem[], parts: FeedItem[]) => {
+  // Many feeds (News, Discover, ...) list only a thread's first post, so the
+  // replies the author wrote to themselves are fetched for rows on screen.
+  const addFeedThreadParts = useCallback((roots: FeedItem[], parts: FeedItem[]) => {
     const cacheKey = `feed:${activeSource.id}`;
     setFeedState((current) => {
       // Reject a late response after switching feeds, refreshing or deleting a root.
@@ -3203,7 +3203,7 @@ export function App() {
                 containerRef={timelineRef}
                 density={density}
                 items={visibleFeedItems}
-                onThreadParts={isHomeFeed ? addHomeThreadParts : undefined}
+                onThreadParts={addFeedThreadParts}
                 mediaOnly={density === "media"}
                 onOpenImage={openImageViewer}
                 onOpenPost={openPost}

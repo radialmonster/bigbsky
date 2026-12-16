@@ -5,7 +5,7 @@ import { isThreadedFeedItem, threadMarkerMatch, type FeedRow } from "../../lib/t
 
 // Look only inside the virtual window, after scrolling settles. The feed is
 // readable immediately and a failed lookup leaves its original card intact.
-export function useHomeThreads(
+export function useFeedThreads(
   rows: FeedRow[],
   start: number,
   end: number,
